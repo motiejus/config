@@ -10,19 +10,19 @@
 compressDrvWebEtag
   (stdenvNoCC.mkDerivation {
     pname = "stagit-ng";
-    version = "0-unstable-2026-11-19";
+    version = "0-unstable-2026-11-30";
 
     src = fetchgit {
       # TODO: flatten to https://git.jakstys.lt/stagit-ng.git once the flat
       # namespace is deployed — this owner-qualified form then only works
       # via the temporary @oldclone redirect and blocks its removal.
       url = "https://git.jakstys.lt/motiejus/stagit-ng.git";
-      rev = "fa0bf073a452dd17c0ca2d62cb403869dae53dec92068d8e335d066b6e7a7e95";
+      rev = "905b7f75dc9b76fb0d97954a4e61a8cb4ea7172901a9b2dc00135d0a105d6d08";
       # The repo is in sha256 object format; fetchgit's `git init` defaults
       # to sha1 and then rejects the sha256 pack ("pack is corrupted").
       # nixpkgs has no object-format knob, so set git's via preFetch.
       preFetch = "export GIT_DEFAULT_HASH=sha256";
-      hash = "sha256-EByHTOwLYr6fLWsMaM1Oj4H8c7674RGfMZIpqUAIOxw=";
+      hash = "sha256-VLY9AtzdIDOaIz826sxuc72MS8Yz1wrThAKGyPGb9sY=";
     };
 
     nativeBuildInputs = [ zigpkgs."0.17.1" ];

@@ -8,8 +8,8 @@
 let
   src = fetchgit {
     url = "https://git.jakstys.lt/rita.jakstys.lt.git";
-    rev = "8b474837b83f14da5848b8faf32535e318b7a42c";
-    hash = "sha256-z6YRwvM2QxYGflbd03jdn7Fqs2mJqcwdB0/i9EFT41I=";
+    rev = "8cc060993b082d7be459da28eb4493fbaaff743a";
+    hash = "sha256-7gzT2r2Vuj2twEEFoBuCAhmyGKb4lgwUuDrOJUIoCAU=";
   };
   compressedAdminAssets = compressDrvWeb (runCommand "rita-jakst-publisher-admin-assets" { } ''
     mkdir -p $out/{static,assets}

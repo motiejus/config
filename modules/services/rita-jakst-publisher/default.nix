@@ -30,6 +30,7 @@ in
       description = "Rita's website editor";
       wantedBy = [ "multi-user.target" ];
       path = with pkgs; [
+        brotli
         graphicsmagick
         libavif
       ];
