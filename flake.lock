@@ -131,11 +131,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796012377,
-        "narHash": "sha256-Pls1t0To6LUGSz6bgrLEp3SM8QSTYkBM+tx1DzLrkXA=",
+        "lastModified": 1796136376,
+        "narHash": "sha256-HK1l86w5fzAffwuAGjzCTF5ctL2N25QL4KLVuJlzLY0=",
         "ref": "refs/heads/main",
-        "rev": "ad0eed404684f92e64cc7e0066e9f602575d9e5d",
-        "revCount": 1123,
+        "rev": "5a16a81cd4d8722e354615d5c96508d57d673c7c",
+        "revCount": 1151,
         "shallow": false,
         "type": "git",
         "url": "https://git.jakstys.lt/lt-maps.git"
