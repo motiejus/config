@@ -212,7 +212,6 @@ in
       supertux
       supertuxkart
       extremetuxracer
-      # frozen-bubble # broken in 25.11 (perl SDL tests segfault)
       neverball
       pingus
       supermariowar

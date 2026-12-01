@@ -92,17 +92,16 @@ in
         wineWow64Packages.full
         openorienteering-mapper
 
-        (texlive.combine {
-          inherit (texlive)
+        (texliveMedium.withPackages (
+          ps: with ps; [
             lithuanian
-            scheme-medium
             hyphen-lithuanian
             collection-binextra
             collection-bibtexextra
             collection-latexextra
             collection-publishers
-            ;
-        })
+          ]
+        ))
       ]
       ++ (with pkgs.llvmPackages_22; [
         clang

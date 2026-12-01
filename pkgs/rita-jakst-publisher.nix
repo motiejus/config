@@ -11,8 +11,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   src = fetchgit {
     url = "https://git.jakstys.lt/rita.jakstys.lt.git";
-    rev = "731c45c21724a34bb26403c28830d30bbcb15458";
-    hash = "sha256-guh4XVEht4TMHLV3226WZ/6NB5YBuoLIYEhTb7tFhZ0=";
+    rev = "132dbcdcbf8143c83400ba93978a2e4ae31500cd";
+    hash = "sha256-Hy7Qo8O43HzTcRdwG2YeawSeCGYoc9Z3T+ZNQYvx0IY=";
   };
 
   zigDeps = zig.fetchDeps {

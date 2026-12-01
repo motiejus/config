@@ -33,17 +33,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1749102428,
-        "narHash": "sha256-6Tw+M4WWOcmEXNCvx8+rNABDSW2gizB4ijEqys6uXKM=",
+        "lastModified": 1796144465,
+        "narHash": "sha256-+6Ox2II8xsxBLgtvJ2i7Ho+6wB1tISVt3MfhS0BmlEA=",
         "owner": "serokell",
         "repo": "deploy-rs",
-        "rev": "5829cec63845eb50984dc8787b0edfe81bf5b980",
+        "rev": "dcc5dde3edaccd5accc6d1e99f1cccd8718fffc3",
         "type": "github"
       },
       "original": {
         "owner": "serokell",
         "repo": "deploy-rs",
-        "rev": "5829cec63845eb50984dc8787b0edfe81bf5b980",
         "type": "github"
       }
     },

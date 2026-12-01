@@ -31,9 +31,6 @@ in
   ];
 
   config = {
-    # https://github.com/NixOS/nixpkgs/issues/536370
-    nixpkgs.config.permittedInsecurePackages = [ "pnpm-10.29.2" ];
-
     boot = {
       kernelModules = [ "kvm-intel" ];
     };
@@ -200,7 +197,6 @@ in
       trayscale
       espeak-ng
       man-pages
-      rox-filer
       miniupnpc
       v4l-utils
       #nerdfonts
@@ -263,7 +259,7 @@ in
             };
           };
 
-          chromium = lib.mkIf pkgs.stdenv.isLinux {
+          chromium = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
             enable = true;
             extensions = [
               { id = "cjpalhdlnbpafiamejdnhcphjbkeiagm"; } # ublock origin
@@ -334,7 +330,7 @@ in
           gpg-agent = {
             enable = true;
             enableSshSupport = true;
-            pinentry.package = pkgs.pinentry-gtk2;
+            pinentry.package = pkgs.pinentry-gnome3;
           };
 
           screen-locker = {

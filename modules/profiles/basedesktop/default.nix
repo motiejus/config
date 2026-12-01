@@ -10,6 +10,6 @@
     magic-wormhole
     nix-prefetch-git
     age-plugin-yubikey
-    (if stdenv.isDarwin then vlc-bin else vlc)
+    (if stdenv.hostPlatform.isDarwin then vlc-bin else vlc)
   ];
 }

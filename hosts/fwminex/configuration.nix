@@ -63,7 +63,6 @@ in
     loader.systemd-boot.enable = true;
     kernelPackages = lib.mkForce pkgs.linuxPackages_latest;
     initrd = {
-      systemd.enable = true;
       kernelModules = [ "usb_storage" ];
       availableKernelModules = [
         "xhci_pci"

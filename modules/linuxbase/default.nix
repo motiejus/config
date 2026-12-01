@@ -80,6 +80,10 @@ in
 
     programs = {
       nano.enable = false;
+      mtr.enable = true;
+      bcc.enable = true;
+      # sshfs (base packages) needs the fusermount3 wrapper.
+      fuse.enable = true;
 
       tmux = {
         enable = true;
@@ -93,8 +97,6 @@ in
         defaultEditor = true;
       };
     };
-    programs.mtr.enable = true;
-    programs.bcc.enable = true;
 
     networking.firewall.logRefusedConnections = false;
 

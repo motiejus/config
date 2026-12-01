@@ -27,16 +27,11 @@
 
     agenix = {
       url = "github:ryantm/agenix";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        home-manager.follows = "home-manager";
-        darwin.follows = "nix-darwin";
-        systems.follows = "systems";
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     deploy-rs = {
-      url = "github:serokell/deploy-rs/5829cec63845eb50984dc8787b0edfe81bf5b980"; # https://github.com/serokell/deploy-rs/issues/325
+      url = "github:serokell/deploy-rs";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         flake-compat.follows = "flake-compat";
@@ -108,6 +103,23 @@
         "aarch64-darwin"
       ];
 
+      # deploy-rs.lib, but its activate-rs runs nixpkgs' deploy-rs (cached,
+      # and the same build as the deploy CLI) instead of compiling the input.
+      deployLib = nixpkgs.lib.genAttrs mySystems (
+        system:
+        (import nixpkgs {
+          inherit system;
+          overlays = [
+            deploy-rs.overlays.default
+            (_: prev: {
+              deploy-rs = prev.deploy-rs // {
+                inherit (nixpkgs.legacyPackages.${system}) deploy-rs;
+              };
+            })
+          ];
+        }).deploy-rs.lib
+      );
+
       baseOverlays = [
         nur.overlays.default
         zig.overlays.default
@@ -131,13 +143,13 @@
             compressDrvWebEtag = final.callPackage ./pkgs/compress-drv-web-etag.nix { };
             up-jakstys-lt = final.callPackage ./pkgs/up-jakstys-lt.nix { };
           }
-          // super.lib.optionalAttrs super.stdenv.isDarwin {
+          // super.lib.optionalAttrs super.stdenv.hostPlatform.isDarwin {
             # fish gets SIGKILL in nix sandbox on darwin, breaking direnv tests
             direnv = super.direnv.overrideAttrs { doCheck = false; };
             xscreensaver-mac = super.callPackage ./pkgs/xscreensaver-mac.nix { };
             gnu-prefixed = super.callPackage ./pkgs/gnu-prefixed.nix { };
           }
-          // super.lib.optionalAttrs super.stdenv.isLinux rec {
+          // super.lib.optionalAttrs super.stdenv.hostPlatform.isLinux rec {
             stagit-ng = super.callPackage ./pkgs/stagit-ng.nix { };
             nicer = super.callPackage ./pkgs/nicer.nix { };
             mem-limit-run = super.callPackage ./pkgs/mem-limit-run.nix { };
@@ -343,7 +355,7 @@
           profiles = {
             system = {
               sshUser = "motiejus";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.fwminex;
+              path = deployLib.x86_64-linux.activate.nixos self.nixosConfigurations.fwminex;
               user = "root";
             };
           };
@@ -354,7 +366,7 @@
           profiles = {
             system = {
               sshUser = "motiejus";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.vno1-gdrx;
+              path = deployLib.x86_64-linux.activate.nixos self.nixosConfigurations.vno1-gdrx;
               user = "root";
             };
           };
@@ -365,7 +377,7 @@
           profiles = {
             system = {
               sshUser = "motiejus";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.vno3-nk;
+              path = deployLib.x86_64-linux.activate.nixos self.nixosConfigurations.vno3-nk;
               user = "root";
             };
           };
@@ -376,7 +388,7 @@
           profiles = {
             system = {
               sshUser = "motiejus";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.fra1-c;
+              path = deployLib.x86_64-linux.activate.nixos self.nixosConfigurations.fra1-c;
               user = "root";
             };
           };
@@ -387,7 +399,7 @@
           profiles = {
             system = {
               sshUser = "motiejus";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.vno2-desk2;
+              path = deployLib.x86_64-linux.activate.nixos self.nixosConfigurations.vno2-desk2;
               user = "root";
             };
           };
@@ -421,7 +433,7 @@
             };
           };
         }
-      ) (nixpkgs.lib.getAttrs mySystems deploy-rs.lib);
+      ) deployLib;
     }
     // flake-utils.lib.eachSystem mySystems (
       system:

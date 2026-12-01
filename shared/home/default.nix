@@ -1,6 +1,6 @@
 { lib, pkgs, ... }:
 let
-  clipboard = if pkgs.stdenv.isDarwin then "pbcopy" else "xclip -selection clipboard";
+  clipboard = if pkgs.stdenv.hostPlatform.isDarwin then "pbcopy" else "xclip -selection clipboard";
 in
 {
   home.file = {
