@@ -435,7 +435,7 @@ in
         acceptDNS = true;
       };
 
-      rita-jakst-publisher.enable = true;
+      rita-jakst-publisher.enable = false;
       up.enable = true;
 
       google-backup = {
