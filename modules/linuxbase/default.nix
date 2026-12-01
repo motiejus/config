@@ -40,6 +40,7 @@ in
     system.stateVersion = cfg.stateVersion;
 
     nix.gc.dates = "weekly";
+    nix.buildLogRetention = "30d";
 
     security = {
       sudo = {
@@ -67,7 +68,6 @@ in
       lm_sensors
       inotify-info
       inotify-tools
-      compsize
       ghostty.terminfo
       ipset
       bridge-utils
@@ -79,6 +79,8 @@ in
     programs = {
       nano.enable = false;
       mtr.enable = true;
+      compsize.enable = true;
+      btrfs-heatmap.enable = true;
       # sshfs (base packages) needs the fusermount3 wrapper.
       fuse.enable = true;
 

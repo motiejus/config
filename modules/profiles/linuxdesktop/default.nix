@@ -67,11 +67,11 @@ in
       udev.packages = [ pkgs.yubikey-personalization ];
       gnome.gnome-keyring.enable = true;
 
-      pulseaudio = {
+      pipewire = {
         enable = true;
-        package = pkgs.pulseaudioFull;
+        alsa.enable = true;
+        pulse.enable = true;
       };
-      pipewire.enable = false;
 
       logind.settings.Login = {
         HandlePowerKey = "suspend";
@@ -139,7 +139,7 @@ in
       partclone
       fsarchiver
       exfatprogs
-      squashfsTools
+      squashfs-tools
       gsmartcontrol
       gnome-disk-utility
 
@@ -181,7 +181,7 @@ in
       # remote desktop: remmina is the client (VNC, RDP), x11vnc the server
       x11vnc
       remmina
-      rdesktop
+      freerdp # rdesktop was removed in 26.11
 
       gnumake
 

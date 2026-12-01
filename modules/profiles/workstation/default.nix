@@ -138,7 +138,7 @@ in
         bubblewrap
         glabels-qt
         joplin-desktop
-        sweethome3d.application
+        sweethome3d
         #diffoscope # broken on 2025-09-28, not used much
         openorienteering-mapper
 

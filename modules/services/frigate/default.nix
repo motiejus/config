@@ -140,7 +140,6 @@ in
 
         record = {
           enabled = true;
-          sync_recordings = true;
           retain = {
             days = 2;
             mode = "all";

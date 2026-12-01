@@ -1,1 +1,1 @@
-_: { services.journald.extraConfig = "Storage=volatile"; }
+_: { services.journald.settings.Journal.Storage = "volatile"; }

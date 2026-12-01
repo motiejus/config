@@ -9,7 +9,11 @@
     hardware.enableRedistributableFirmware = true;
 
     boot = {
-      loader.systemd-boot.enable = true;
+      loader.systemd-boot = {
+        enable = true;
+        # Fall back to the previous generation if a new one fails to boot.
+        bootCounting.enable = true;
+      };
       supportedFilesystems = [
         "exfat"
         "ntfs"

@@ -2,7 +2,7 @@
   description = "motiejus/config";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     systems = {
       url = "github:nix-systems/default";
@@ -22,7 +22,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     agenix = {
@@ -49,7 +49,7 @@
     };
 
     nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -135,11 +135,7 @@
             lt-maps = inputs.lt-maps.packages.${final.stdenv.hostPlatform.system}.compressed;
             # The callPackage set (where `override` lives), forced only by mbFontsDir.
             lt-maps-set = inputs.lt-maps.legacyPackages.${final.stdenv.hostPlatform.system};
-            # nixpkgs' zig carries the setup hook (--release=safe, -Dcpu=baseline,
-            # hermetic cache) and fetchDeps; 26.05 stops at 0.16.
-            rita-jakst-publisher = final.callPackage ./pkgs/rita-jakst-publisher.nix {
-              zig = final.pkgs-unstable.zig_0_17;
-            };
+            rita-jakst-publisher = final.callPackage ./pkgs/rita-jakst-publisher.nix { };
             compressDrvWebEtag = final.callPackage ./pkgs/compress-drv-web-etag.nix { };
             up-jakstys-lt = final.callPackage ./pkgs/up-jakstys-lt.nix { };
             unison = super.unison.override { enableX11 = false; }; # no gtk
@@ -159,20 +155,13 @@
               codexs
               ;
             chronoctl = super.callPackage ./pkgs/chronoctl.nix { };
-            # Drop once stable ffmpeg-headless links SVT-AV1 v4.0.1+ (or backports
-            # merged MRs !2572 and !2600): the EOF fix and its slot-0 correction.
-            # Stable version/status:
-            # https://github.com/NixOS/nixpkgs/blob/nixos-26.05/pkgs/by-name/sv/svt-av1/package.nix
-            inherit
-              (super.callPackage ./pkgs/timelapse { ffmpeg-headless = final.pkgs-unstable.ffmpeg-headless; })
+            inherit (super.callPackage ./pkgs/timelapse { })
               timelapse-merger
               timelapse-videomaker
               timelapse-daily
               timelapse-reap
               ;
-            timelapse-web = super.callPackage ./pkgs/timelapse-web {
-              ffmpeg-headless = final.pkgs-unstable.ffmpeg-headless;
-            };
+            timelapse-web = super.callPackage ./pkgs/timelapse-web { };
 
             mkDebianLive = super.callPackage ./pkgs/mrescue-debian.nix { };
             mrescue-debian-xfce = mkDebianLive {

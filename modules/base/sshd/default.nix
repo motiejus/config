@@ -10,10 +10,10 @@ _: {
       };
     };
     programs.mosh.enable = true;
-    programs.ssh.extraConfig = ''
-      Host git.jakstys.lt
-        HostName fwminex.jakst.vpn
-        SendEnv GIT_DEFAULT_HASH
-    '';
+    programs.ssh.hosts."git.jakstys.lt" = {
+      order = 100;
+      HostName = "fwminex.jakst.vpn";
+      SendEnv = "GIT_DEFAULT_HASH";
+    };
   };
 }
