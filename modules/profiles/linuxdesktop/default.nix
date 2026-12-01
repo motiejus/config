@@ -74,9 +74,10 @@ in
       gnome.gnome-keyring.enable = true;
       openssh.settings.X11Forwarding = true;
 
-      pulseaudio = {
+      pipewire = {
         enable = true;
-        package = pkgs.pulseaudioFull;
+        alsa.enable = true;
+        pulse.enable = true;
       };
 
       logind.settings.Login = {
@@ -110,9 +111,6 @@ in
           user = username;
         };
       };
-
-      pipewire.enable = false;
-
     };
 
     programs = {
