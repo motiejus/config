@@ -29,11 +29,6 @@ in
     systemd.services.rita-jakst-publisher = {
       description = "Rita's website editor";
       wantedBy = [ "multi-user.target" ];
-      path = with pkgs; [
-        brotli
-        graphicsmagick
-        libavif
-      ];
       preStart = ''
         if [[ ! -f ${outputDir}/index.html ]]; then
           ${lib.getExe pkgs.rita-jakst-publisher} publish \

@@ -38,6 +38,8 @@ compressDrvWebEtag
       # contract, deploy/Caddyfile.snippet — shipped here straight from the
       # source tree (build.zig only builds; it does not install deploy/).
       zig build --release=fast -p $out
+      # Only www/ is served; the CLI binaries are not deployed.
+      rm -r $out/bin
       cp -r deploy $out/deploy
       runHook postBuild
     '';

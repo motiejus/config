@@ -153,19 +153,7 @@ in
           @denied not remote_ip ${myData.subnets.tailscale.cidr}
           abort @denied
 
-          @assets path /static/admin.css /static/admin.js /assets/prose.css
-          handle @assets {
-            root * ${pkgs.rita-jakst-publisher.adminAssets}
-            header Cache-Control no-cache
-            file_server {
-              precompressed br zstd gzip
-              etag_file_extensions .etag
-            }
-          }
-          handle {
-            header Cache-Control no-store
-            reverse_proxy 127.0.0.1:${toString myData.ports.rita-jakst-publisher}
-          }
+          reverse_proxy 127.0.0.1:${toString myData.ports.rita-jakst-publisher}
         }
       '';
       "dl.jakstys.lt".extraConfig = ''

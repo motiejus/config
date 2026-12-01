@@ -123,7 +123,11 @@
             lt-maps = inputs.lt-maps.packages.${final.stdenv.hostPlatform.system}.compressed;
             # The callPackage set (where `override` lives), forced only by mbFontsDir.
             lt-maps-set = inputs.lt-maps.legacyPackages.${final.stdenv.hostPlatform.system};
-            rita-jakst-publisher = final.callPackage ./pkgs/rita-jakst-publisher.nix { };
+            # nixpkgs' zig carries the setup hook (--release=safe, -Dcpu=baseline,
+            # hermetic cache) and fetchDeps; 26.05 stops at 0.16.
+            rita-jakst-publisher = final.callPackage ./pkgs/rita-jakst-publisher.nix {
+              zig = final.pkgs-unstable.zig_0_17;
+            };
             compressDrvWebEtag = final.callPackage ./pkgs/compress-drv-web-etag.nix { };
             up-jakstys-lt = final.callPackage ./pkgs/up-jakstys-lt.nix { };
           }
