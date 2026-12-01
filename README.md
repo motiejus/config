@@ -44,3 +44,30 @@ qemu-system-x86_64 \
     -device e1000,netdev=net0 \
     -boot order=n
 ```
+
+vm
+--
+
+```
+nom build .#nixosConfigurations.vm.config.system.build.isoImage -o result-vm
+```
+
+bios:
+```
+qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G \
+  -cdrom result-vm/iso/*.iso -boot d \
+  -vga virtio -display gtk \
+  -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
+  -audiodev pa,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0
+```
+
+uefi:
+
+```
+qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G \
+  -cdrom result-vm/iso/*.iso -boot d \
+  -vga virtio -display gtk \
+  -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
+  -audiodev pa,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
+  -bios "$(nix build --no-link --print-out-paths .#nixosConfigurations.vm.pkgs.OVMF.fd)/FV/OVMF.fd"
+```
