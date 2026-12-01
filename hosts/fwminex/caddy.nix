@@ -153,6 +153,7 @@ in
           @denied not remote_ip ${myData.subnets.tailscale.cidr}
           abort @denied
 
+          encode gzip
           reverse_proxy 127.0.0.1:${toString myData.ports.rita-jakst-publisher}
         }
       '';
