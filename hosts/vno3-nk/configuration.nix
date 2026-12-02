@@ -37,6 +37,7 @@ in
   };
 
   boot = {
+    kernelPackages = pkgs.linuxPackages; # LTS
     loader.systemd-boot.enable = true;
     initrd = {
       kernelModules = [ "usb_storage" ];

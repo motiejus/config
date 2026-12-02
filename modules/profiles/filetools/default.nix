@@ -1,10 +1,8 @@
-# Fetch, convert and compress files: for servers and workstations, not
-# the live desktop.
+# Fetch, convert and compress files: for servers and desktops.
 { pkgs, ... }:
 {
   environment.systemPackages = with pkgs; [
     ffmpeg
-    pandoc
     yt-dlp
     get_iplayer
     brotli

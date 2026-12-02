@@ -1,6 +1,7 @@
 {
   config,
   myData,
+  pkgs,
   modulesPath,
   ...
 }:
@@ -27,6 +28,7 @@ in
   };
 
   boot = {
+    kernelPackages = pkgs.linuxPackages; # LTS
     loader.grub = {
       enable = true;
       device = disk;

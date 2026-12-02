@@ -19,6 +19,7 @@ in
 
   config = {
     boot.supportedFilesystems = [
+      "cifs" # mount -t cifs; Thunar's smb:// is gvfs with samba
       "exfat"
       "ntfs"
       "xfs"
@@ -32,6 +33,11 @@ in
     networking.networkmanager.enable = true;
     # https://discourse.nixos.org/t/nixos-rebuild-switch-upgrade-networkmanager-wait-online-service-failure/30746
     systemd.services.NetworkManager-wait-online.enable = false;
+    # nixpkgs binds /dev/rfkill into it, which exists only with Wi-Fi or
+    # Bluetooth hardware; without, skip instead of failing.
+    systemd.services.wpa_supplicant.unitConfig.ConditionPathExists = "/dev/rfkill";
+
+    i18n.supportedLocales = [ "all" ];
 
     security.rtkit.enable = true;
 
@@ -171,17 +177,12 @@ in
       wirelesstools
       netcat-openbsd
 
-      # remote desktop
+      # remote desktop: remmina is the client (VNC, RDP), x11vnc the server
       x11vnc
       remmina
-      tigervnc
       rdesktop
 
-      # emulation and builds
-      qemu
       gnumake
-      winetricks
-      wineWow64Packages.full
 
       # desktop basics
       mpv

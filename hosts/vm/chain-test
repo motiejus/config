@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+# Chained netboot test of the toolshed ISO, in tmux session "toolshed":
+#
+#   a  boots the ISO from CD (2 GiB), serves proxyDHCP on the home LAN
+#   b  netboots from a to RAM (UEFI, 6 GiB), then a is killed; b becomes
+#      a NAT router on its second NIC
+#   c  netboots from b over NFS (BIOS, 4 GiB, no copytoram)
+#   d  boots hosts/minimal, which b installed offline (UEFI, NVMe, 2 GiB)
+#
+# No internet: the home LAN is a vde_switch with qemu's slirp, restricted
+# to DHCP and ssh forwards: a 127.0.0.1:2220, b :2221, c :2222, d :2223
+# (nixos/nixos).
+# nix run brings qemu, tmux, vde2 and openssh.
+#
+#   nix run .#chain-test   (or: chain-test <toolshed.iso> <OVMF.fd>)
+# Single-quoted commands expand on the VMs.
+# shellcheck disable=SC2016
+set -euo pipefail
+S=toolshed
+T="tmux -L $S"
+
+if [ "${1:-}" != --controller ]; then
+  iso=$(realpath "${1:?usage: $0 <iso> <OVMF.fd>}")
+  ovmf=$(realpath "${2:?usage: $0 <iso> <OVMF.fd>}")
+  $T kill-session -t $S 2>/dev/null || true
+  # Keep the whole run in each pane for inspection afterwards.
+  $T start-server \; set-option -g history-limit 100000 \; \
+    new-session -d -s $S -n self -x 200 -y 50 \
+    "bash -x $(realpath "$0") --controller $iso $ovmf; exec bash"
+  $T set-option -g remain-on-exit on
+  [ -t 1 ] && exec $T attach -t $S
+  echo "started: $T attach -t $S"
+  exit 0
+fi
+
+iso=$2 ovmf=$3
+W=$(mktemp -d /tmp/toolshed-chain.XXXXXX)
+LAN=192.168.76
+MAC_A=52:54:00:00:00:0a MAC_B=52:54:00:00:00:0b
+MAC_B2=52:54:00:00:00:b2 MAC_C=52:54:00:00:00:0c MAC_D=52:54:00:00:00:0d
+pids=()
+
+printf '#!/bin/sh\necho nixos\n' >"$W/askpass"
+chmod +x "$W/askpass"
+export SSH_ASKPASS="$W/askpass" SSH_ASKPASS_REQUIRE=force
+SSHO=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+  -o PubkeyAuthentication=no -o LogLevel=ERROR -o ConnectTimeout=5)
+on() { # on <port> <cmd...>
+  local p=$1
+  shift
+  ssh "${SSHO[@]}" -p "$p" nixos@127.0.0.1 "$@" </dev/null
+}
+wait_ssh() {
+  for _ in $(seq 120); do on "$1" true 2>/dev/null && return; sleep 5; done
+  fail "no ssh on $1"
+}
+fail() {
+  echo "FAIL: $*"
+  finish 1
+}
+# The NIC with this MAC on the VM behind port $1.
+nic() { on "$1" "ip -o link | awk -F': ' '/$2/{print \$2}'"; }
+
+qemu() { # qemu <window> <args...>: a VM, its serial console in the window
+  local w=$1
+  shift
+  $T new-window -d -t $S -n "$w" \
+    "exec env -u LD_LIBRARY_PATH qemu-system-x86_64 -accel kvm -cpu host \
+     -smp 4 -display none -serial mon:stdio -pidfile $W/$w.pid $*"
+  for _ in $(seq 50); do [ -s "$W/$w.pid" ] && break; sleep 0.2; done
+  pids+=("$(cat "$W/$w.pid")")
+}
+kill_vm() { kill "$(cat "$W/$1.pid")" 2>/dev/null || true; }
+healthy() { # healthy <port>: the system is up and no unit failed
+  local failed
+  on "$1" systemctl is-system-running --wait >/dev/null || true
+  failed=$(on "$1" systemctl --failed --no-legend --plain || true)
+  [ -z "$failed" ] || fail "failed units on $1: $failed"
+  echo "memory on $1: $(on "$1" free -m | awk '/^Mem/{print $3 " MiB used, " $7 " MiB available"}')"
+}
+poweroff() { # poweroff <port> <window>
+  on "$1" sudo systemctl poweroff || true
+  for _ in $(seq 60); do kill -0 "$(cat "$W/$2.pid")" 2>/dev/null || return 0; sleep 2; done
+  fail "$2 did not power off"
+}
+
+finish() {
+  for p in 2223 2222 2221 2220; do on $p sudo poweroff 2>/dev/null || true; done
+  sleep 10
+  kill "${pids[@]}" 2>/dev/null || true
+  echo "${1:-0}" >"$W/result"
+  [ "${1:-0}" = 0 ] && echo PASS || echo FAIL
+  echo "logs: $W"
+  exit "${1:-0}"
+}
+
+# The home LAN: a switch (a hub would flood a<->b TCP into slirp, which
+# resets it), DHCP from $LAN.15, ssh to a (.15), b (.16) and d (.17).
+vde_switch -d -s "$W/lan" -p "$W/lan.pid"
+pids+=("$(cat "$W/lan.pid")")
+fwd=hostfwd=tcp:127.0.0.1
+env -u LD_LIBRARY_PATH qemu-system-x86_64 -machine none -nodefaults \
+  -display none \
+  -netdev "user,id=wan,restrict=on,net=$LAN.0/24,dhcpstart=$LAN.15,$fwd:2220-$LAN.15:22,$fwd:2221-$LAN.16:22,$fwd:2223-$LAN.17:22" \
+  -netdev "vde,id=lan,sock=$W/lan" \
+  -netdev hubport,id=p0,hubid=0,netdev=wan \
+  -netdev hubport,id=p1,hubid=0,netdev=lan &
+pids+=($!)
+sleep 1
+
+# a: the ISO from CD, proxyDHCP on the LAN.
+qemu a -m 2G -cdrom "$iso" -boot d \
+  -netdev "vde,id=n,sock=$W/lan" \
+  -device "virtio-net-pci,netdev=n,mac=$MAC_A"
+wait_ssh 2220
+NIC_A=$(nic 2220 $MAC_A)
+on 2220 sudo systemctl start "ipxe-proxy@$NIC_A"
+on 2220 systemctl is-active "ipxe-proxy@$NIC_A" nginx unfs3 ipxe-toolshed
+healthy 2220
+
+# b: UEFI netboot from a, "to RAM" (second menu entry), with d's disk.
+qemu-img create -q -f qcow2 "$W/d.qcow2" 20G
+# d's disk, on b to install it and then on d.
+DISK=(-drive "file=$W/d.qcow2,if=none,id=d" -device "nvme,drive=d,serial=d")
+qemu b -m 6G -bios "$ovmf" "${DISK[@]}" \
+  -netdev "vde,id=n,sock=$W/lan" \
+  -device "virtio-net-pci,netdev=n,mac=$MAC_B,bootindex=1" \
+  -netdev "stream,id=n2,server=on,addr.type=unix,addr.path=$W/lan2.sock" \
+  -device "virtio-net-pci,netdev=n2,mac=$MAC_B2"
+for _ in $(seq 120); do
+  $T capture-pane -p -t $S:b | grep -q "PXE Boot Menu" && break
+  sleep 2
+done
+$T send-keys -t $S:b Down Enter
+wait_ssh 2221
+on 2221 'findmnt -no FSTYPE /toolshed-media | grep -qx tmpfs' ||
+  fail "b is not in RAM"
+
+# a goes away; b must not need it.
+healthy 2221
+kill_vm a
+sleep 5
+on 2221 'cat /iso/version.txt' || fail "b lost its media without a"
+
+# b: NAT router for c.
+NIC_B2=$(nic 2221 $MAC_B2)
+on 2221 sudo systemctl start "ipxe-router@$NIC_B2"
+on 2221 systemctl is-active "ipxe-router@$NIC_B2" nginx unfs3
+
+# c: BIOS netboot from b, default entry (NFS), 4 GiB.
+qemu c -m 4G -boot n \
+  -netdev "stream,id=n,server=off,addr.type=unix,addr.path=$W/lan2.sock" \
+  -device "virtio-net-pci,netdev=n,mac=$MAC_C"
+for _ in $(seq 120); do
+  CIP=$(on 2221 "awk '/$MAC_C/{print \$3}' /run/ipxe-$NIC_B2.leases") || true
+  [ -n "$CIP" ] && break
+  sleep 5
+done
+[ -n "$CIP" ] || fail "c got no lease from b"
+ssh "${SSHO[@]}" -p 2221 -N -L "127.0.0.1:2222:$CIP:22" nixos@127.0.0.1 </dev/null &
+pids+=($!)
+wait_ssh 2222
+
+# c's health.
+on 2222 'findmnt -no SOURCE,FSTYPE /toolshed-media' | grep -qx "10.14.143.1:/toolshed nfs" ||
+  fail "c's media is not b's NFS"
+on 2222 'awk "/MemTotal/{exit !(\$2 < 4.5*2^20)}" /proc/meminfo' || fail "c has over 4 GiB"
+on 2222 'nmcli -t -f DEVICE,STATE device | grep -q ":unmanaged$"' ||
+  fail "NetworkManager manages c's NFS NIC"
+on 2222 systemctl is-active toolshed-nfs-net sshd || fail "c's units"
+on 2222 'test -d ~/config && test -s ~/README.txt' || fail "c has no ~/config or ~/README.txt"
+on 2222 'test "$(cat /proc/sys/vm/max_map_count)" = 1048576' ||
+  fail "c's boot.kernel.sysctl is not applied"
+healthy 2222
+poweroff 2222 c
+
+# Stopping the router undoes it.
+on 2221 sudo systemctl stop "ipxe-router@$NIC_B2" || true
+sleep 3
+on 2221 "! ip -4 address show dev $NIC_B2 | grep -q 10.14.143.1 &&
+  ! sudo iptables -S | grep -q 10.14.143 &&
+  [ \"\$(cat /proc/sys/net/ipv4/ip_forward)\" = 0 ] && ! systemctl is-active -q nginx" ||
+  fail "b did not clean up after ipxe-router@"
+
+# d: b installs hosts/minimal with no network, as its header says.
+on 2221 'set -e
+  sudo parted -s /dev/nvme0n1 -- mklabel gpt mkpart ESP fat32 1MiB 512MiB set 1 esp on mkpart root btrfs 512MiB 100%
+  sudo mkfs.fat -F32 -n BOOT /dev/nvme0n1p1 >/dev/null
+  sudo mkfs.btrfs -q -L nixos /dev/nvme0n1p2
+  sudo mount /dev/nvme0n1p2 /mnt
+  sudo mount -m -o umask=077 /dev/nvme0n1p1 /mnt/boot
+  sudo nixos-install --flake ~/config#minimal --no-root-passwd
+  sudo umount -R /mnt' || fail "b could not install minimal offline"
+healthy 2221
+poweroff 2221 b
+qemu d -m 2G -bios "$ovmf" "${DISK[@]}" \
+  -netdev "vde,id=n,sock=$W/lan" \
+  -device "virtio-net-pci,netdev=n,mac=$MAC_D"
+wait_ssh 2223
+on 2223 'test "$(hostname)" = minimal' || fail "d is not minimal"
+on 2223 'findmnt -no FSTYPE,OPTIONS / | grep -q "^btrfs .*compress=zstd:3"' ||
+  fail "d's root is not its compressed btrfs disk"
+on 2223 'test "$(cat /proc/sys/vm/max_map_count)" = 1048576' ||
+  fail "d's boot.kernel.sysctl is not applied"
+healthy 2223
+
+finish 0

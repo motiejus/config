@@ -28,6 +28,7 @@ in
   };
 
   boot = {
+    kernelPackages = pkgs.linuxPackages; # LTS
     initrd = {
       availableKernelModules = [
         "xhci_pci"

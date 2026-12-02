@@ -1,4 +1,4 @@
-# Everyday desktop apps for installed machines; the live ISO skips them.
+# Desktop apps for installed machines, too big for the live ISO.
 { pkgs, ... }:
 {
   environment.systemPackages = with pkgs; [
@@ -22,5 +22,12 @@
     element-desktop
     kdePackages.okular
     hunspellDicts.en_US
+
+    vlc
+    qemu
+    pandoc
+    tigervnc # its fltk pulls in gcc
+    winetricks
+    wineWow64Packages.full
   ];
 }

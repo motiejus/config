@@ -15,6 +15,8 @@
       ];
     };
 
+    programs.bcc.enable = true;
+
     services = {
       fwupd.enable = true;
       acpid.enable = true;

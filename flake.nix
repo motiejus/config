@@ -232,15 +232,16 @@
         )
       ];
 
-      # The toolshed; `image` is ./hosts/vm/iso.nix or ./hosts/vm/netboot.nix.
-      toolshed =
-        image:
-        nixpkgs.lib.nixosSystem {
+    in
+    {
+      #inherit (nixpkgs) legacyPackages;
+
+      nixosConfigurations = {
+        vm = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
             { nixpkgs.overlays = baseOverlays; }
             ./hosts/vm/configuration.nix
-            image
             home-manager.nixosModules.home-manager
 
             agenix.nixosModules.default
@@ -251,13 +252,20 @@
           // inputs;
         };
 
-    in
-    {
-      #inherit (nixpkgs) legacyPackages;
+        minimal = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          modules = [
+            { nixpkgs.overlays = baseOverlays; }
+            ./hosts/minimal/configuration.nix
+            home-manager.nixosModules.home-manager
 
-      nixosConfigurations = {
-        vm = toolshed ./hosts/vm/iso.nix;
-        vm-netboot = toolshed ./hosts/vm/netboot.nix;
+            agenix.nixosModules.default
+          ];
+          specialArgs = {
+            inherit myData;
+          }
+          // inputs;
+        };
 
         fwminex = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
@@ -492,6 +500,26 @@
             mrescue-alpine
             mrescue-debian-xfce
             ;
+
+          # `nix run .#chain-test`: hosts/vm/chain-test on this flake's ISO.
+          chain-test =
+            let
+              vm = self.nixosConfigurations.vm.config;
+            in
+            pkgs.writeShellApplication {
+              name = "chain-test";
+              runtimeInputs = with pkgs; [
+                qemu
+                vde2
+                tmux
+                openssh
+              ];
+              text = ''
+                exec ${pkgs.bash}/bin/bash ${./hosts/vm/chain-test} \
+                  ${vm.system.build.isoImage}/${vm.image.filePath} \
+                  ${pkgs.OVMF.fd}/FV/OVMF.fd
+              '';
+            };
         }
       );
     };

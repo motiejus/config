@@ -16,10 +16,7 @@ in
   ];
 
   config = {
-    i18n = {
-      defaultLocale = "en_US.UTF-8";
-      supportedLocales = [ "all" ];
-    };
+    i18n.defaultLocale = "en_US.UTF-8";
 
     boot = {
       # https://github.com/NixOS/nixpkgs/issues/83694#issuecomment-605657381
@@ -29,7 +26,7 @@ in
         "kernel.kptr_restrict" = "0";
       };
 
-      kernelPackages = lib.mkDefault pkgs.linuxPackages;
+      kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
       supportedFilesystems = [
         "btrfs"
@@ -81,7 +78,6 @@ in
     programs = {
       nano.enable = false;
       mtr.enable = true;
-      bcc.enable = true;
       # sshfs (base packages) needs the fusermount3 wrapper.
       fuse.enable = true;
 

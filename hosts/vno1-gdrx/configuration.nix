@@ -3,6 +3,7 @@
   pkgs,
   config,
   myData,
+  self,
   ...
 }:
 let
@@ -77,6 +78,9 @@ in
       ipxe = {
         enable = false;
         ifWan = "wlp1s0";
+        debian = true;
+        alpine = true;
+        toolshed = self.nixosConfigurations.vm;
       };
 
       node_exporter = {
