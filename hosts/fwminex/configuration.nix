@@ -116,7 +116,6 @@ in
         {
           description = "Publish the toolshed ISO on dl.jakstys.lt";
           wantedBy = [ "multi-user.target" ];
-          restartTriggers = [ iso ];
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
