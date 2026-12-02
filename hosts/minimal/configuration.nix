@@ -22,6 +22,13 @@
     };
   };
 
+  # Boot messages and a login on the serial port too; tty0 last keeps it
+  # the main console.
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "console=tty0"
+  ];
+
   boot.loader = {
     systemd-boot.enable = true;
     # Installed from another machine: boot through the fallback path.
