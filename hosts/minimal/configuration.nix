@@ -1,5 +1,5 @@
 # Minimal NixOS on a disk, modules/ base only: a start for physical
-# machines. The toolshed installs it with no network (hosts/vm/iso.nix):
+# machines. The toolshed installs it with no network (hosts/toolshed/iso.nix):
 #
 #   parted /dev/X -- mklabel gpt mkpart ESP fat32 1MiB 512MiB set 1 esp on \
 #     mkpart root btrfs 512MiB 100%
@@ -22,17 +22,21 @@
     };
   };
 
-  # Boot messages and a login on the serial port too; tty0 last keeps it
-  # the main console.
-  boot.kernelParams = [
-    "console=ttyS0,115200"
-    "console=tty0"
-  ];
-
-  boot.loader = {
-    systemd-boot.enable = true;
-    # Installed from another machine: boot through the fallback path.
-    efi.canTouchEfiVariables = false;
+  boot = {
+    # The kernel log on both; systemd logs through the kernel log, as
+    # /dev/console is only the last console (tty0).
+    kernelParams = [
+      "console=ttyS0,115200"
+      "console=tty0"
+      "systemd.log_target=kmsg"
+      "systemd.show_status=false"
+    ];
+    consoleLogLevel = 7;
+    loader = {
+      systemd-boot.enable = true;
+      # Installed from another machine: boot through the fallback path.
+      efi.canTouchEfiVariables = false;
+    };
   };
 
   fileSystems = {

@@ -3,7 +3,6 @@
   pkgs,
   config,
   myData,
-  self,
   ...
 }:
 let
@@ -50,10 +49,6 @@ in
   hardware.cpu.intel.updateMicrocode = true;
   nixpkgs.hostPlatform = "x86_64-linux";
 
-  systemd.services = {
-    nginx.serviceConfig.BindPaths = [ "/home/motiejus/www:/var/run/nginx/motiejus" ];
-  };
-
   virtualisation.podman = {
     enable = true;
     defaultNetwork.settings.dns_enabled = true;
@@ -79,7 +74,7 @@ in
         enable = true;
         ifWan = "enp2s0";
         debian = true;
-        toolshed = self.nixosConfigurations.vm;
+        toolshed = "/var/lib/ipxe/toolshed-26.05.20261129.9aa1957.iso";
       };
 
       node_exporter = {

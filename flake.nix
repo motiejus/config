@@ -236,11 +236,11 @@
       #inherit (nixpkgs) legacyPackages;
 
       nixosConfigurations = {
-        vm = nixpkgs.lib.nixosSystem {
+        toolshed = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
             { nixpkgs.overlays = baseOverlays; }
-            ./hosts/vm/configuration.nix
+            ./hosts/toolshed/configuration.nix
             home-manager.nixosModules.home-manager
 
             agenix.nixosModules.default
@@ -499,10 +499,13 @@
             mrescue-debian-xfce
             ;
 
-          # `nix run .#chain-test`: hosts/vm/chain-test on this flake's ISO.
+          # `nix build .#toolshed`: the toolshed ISO, in result/iso/.
+          toolshed = self.nixosConfigurations.toolshed.config.system.build.isoImage;
+
+          # `nix run .#chain-test`: hosts/toolshed/chain-test on its ISO.
           chain-test =
             let
-              vm = self.nixosConfigurations.vm.config;
+              toolshed = self.nixosConfigurations.toolshed.config;
             in
             pkgs.writeShellApplication {
               name = "chain-test";
@@ -514,8 +517,8 @@
                 openssh
               ];
               text = ''
-                exec ${pkgs.bash}/bin/bash ${./hosts/vm/chain-test} \
-                  ${vm.system.build.isoImage}/${vm.image.filePath} \
+                exec ${pkgs.bash}/bin/bash ${./hosts/toolshed/chain-test} \
+                  ${toolshed.system.build.isoImage}/${toolshed.image.filePath} \
                   ${pkgs.OVMF.fd}/FV/OVMF.fd
               '';
             };

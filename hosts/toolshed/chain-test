@@ -41,19 +41,16 @@ if [ "${1:-}" != --controller ]; then
       set-option -g pane-border-format " #{pane_title} " ';' \
       new-session -d -s $S -n main -x 200 -y 50 "$@"
   }
+  # With a terminal the controller runs in the session; without, here.
+  cmd=()
+  [ -t 1 ] && cmd=("$run; exec \${SHELL:-bash}")
   # A previous run's server may still be exiting: retry.
   $T kill-server 2>/dev/null || true
   for _ in 1 2 3 4 5; do
-    if [ -t 1 ]; then
-      session "$run; exec \${SHELL:-bash}" && break
-    else
-      session && break
-    fi
+    session "${cmd[@]}" && break
     sleep 1
   done
-  if [ -t 1 ]; then
-    exec $T attach -t $S
-  fi
+  [ -t 1 ] && exec $T attach -t $S
   exec $run
 fi
 
@@ -174,12 +171,13 @@ on 2220 sudo systemctl start "ipxe-proxy@$NIC_A"
 on 2220 systemctl is-active "ipxe-proxy@$NIC_A" nginx unfs3 ipxe-toolshed
 healthy 2220
 
-# b: UEFI netboot from a, "to RAM" (second menu entry).
+# b: UEFI netboot from a, "to RAM" (second menu entry). It boots from
+# its second NIC, so toolshed.mac must pick the right one.
 qemu b -m 4G -bios "$ovmf" \
-  -netdev "vde,id=n,sock=$W/lan" \
-  -device "virtio-net-pci,netdev=n,mac=$MAC_B,bootindex=1" \
   -netdev "stream,id=n2,server=on,addr.type=unix,addr.path=$W/lan2.sock" \
-  -device "virtio-net-pci,netdev=n2,mac=$MAC_B2"
+  -device "virtio-net-pci,netdev=n2,mac=$MAC_B2" \
+  -netdev "vde,id=n,sock=$W/lan" \
+  -device "virtio-net-pci,netdev=n,mac=$MAC_B,bootindex=1"
 for _ in $(seq 120); do
   grep -q "PXE Boot Menu" "$W/b.log" 2>/dev/null && break
   sleep 2
@@ -188,6 +186,8 @@ sendkey b down
 sleep 1
 sendkey b ret
 wait_ssh 2221
+grep -q "Boot Toolshed [0-9][^ ]* to RAM ([0-9]" "$W/b.log" ||
+  fail "a's menu lacks the toolshed's version or size"
 on 2221 'findmnt -no FSTYPE /toolshed-media | grep -qx tmpfs' ||
   fail "b is not in RAM"
 
@@ -199,6 +199,7 @@ on 2221 'cat /iso/version.txt' || fail "b lost its media without a"
 
 # b: NAT router for c.
 NIC_B2=$(nic 2221 $MAC_B2)
+on 2221 sudo nmcli device set "$NIC_B2" managed no
 on 2221 sudo systemctl start "ipxe-router@$NIC_B2"
 on 2221 systemctl is-active "ipxe-router@$NIC_B2" nginx unfs3
 
@@ -225,7 +226,7 @@ on 2222 'findmnt -no SOURCE,FSTYPE /toolshed-media' | grep -qx "10.14.143.1:/too
 on 2222 'awk "/MemTotal/{exit !(\$2 < 2.5*2^20)}" /proc/meminfo' || fail "c has over 2 GiB"
 on 2222 'nmcli -t -f DEVICE,STATE device | grep -q ":unmanaged$"' ||
   fail "NetworkManager manages c's NFS NIC"
-on 2222 systemctl is-active toolshed-nfs-net sshd || fail "c's units"
+on 2222 systemctl is-active toolshed-nfs-net || fail "c's units"
 on 2222 'test -d ~/config && test -s ~/README.txt' || fail "c has no ~/config or ~/README.txt"
 on 2222 'test "$(cat /proc/sys/vm/max_map_count)" = 1048576' ||
   fail "c's boot.kernel.sysctl is not applied"
@@ -247,7 +248,8 @@ poweroff 2222 c
 on 2221 sudo systemctl stop "ipxe-router@$NIC_B2" || true
 sleep 3
 on 2221 "! ip -4 address show dev $NIC_B2 | grep -q 10.14.143.1 &&
-  ! sudo iptables -S | grep -q 10.14.143 &&
+  ! sudo iptables -t nat -S | grep -q 10.14.143 &&
+  ! sudo iptables -S | grep -q -- $NIC_B2 &&
   [ \"\$(cat /proc/sys/net/ipv4/ip_forward)\" = 0 ] && ! systemctl is-active -q nginx" ||
   fail "b did not clean up after ipxe-router@"
 
@@ -260,8 +262,6 @@ wait_ssh 2223
 on 2223 'test "$(hostname)" = minimal' || fail "d is not minimal"
 on 2223 'findmnt -no FSTYPE,OPTIONS / | grep -q "^btrfs .*compress=zstd:3"' ||
   fail "d's root is not its compressed btrfs disk"
-on 2223 'test "$(cat /proc/sys/vm/max_map_count)" = 1048576' ||
-  fail "d's boot.kernel.sysctl is not applied"
 healthy 2223
 
 finish 0

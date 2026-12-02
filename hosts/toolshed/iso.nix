@@ -1,5 +1,4 @@
-# The toolshed as a live ISO (USB stick or CD) that also netboots
-# (./media.nix), serves itself over PXE, and installs minimal offline.
+# The live ISO parts of ./configuration.nix.
 {
   lib,
   pkgs,
@@ -15,7 +14,6 @@
   ...
 }:
 let
-  vsn = "${config.system.nixos.release}${lib.trivial.versionSuffix}";
   home = config.users.users.${config.mj.username}.home;
 in
 {
@@ -24,18 +22,16 @@ in
     ./media.nix
   ];
 
-  image.baseName = lib.mkForce "toolshed-${vsn}";
+  image.baseName = lib.mkForce "toolshed-${config.system.nixos.label}";
 
   isoImage = {
     # zstd -19 saves ~6% but takes 3x longer; xz is no better.
     squashfsCompression = "zstd";
-    appendToMenuLabel = " Toolshed ${vsn}";
+    appendToMenuLabel = " Toolshed";
     makeEfiBootable = true;
     makeUsbBootable = true;
   };
 
-  # Serves this toolshed to other machines, on demand:
-  # `systemctl start ipxe-proxy@<nic>` (or ipxe-router@<nic>).
   mj.services.ipxe.enable = true;
 
   # As in the NixOS installer: nixos-install's mount point and memory.
@@ -47,6 +43,8 @@ in
   # NixOS marks its small derivations (etc, units) allowSubstitutes =
   # false; copy them from this store anyway instead of building them.
   nix.settings.always-allow-substitutes = true;
+  # Offline, each nix command would retry cache.nixos.org for seconds.
+  nix.settings.download-attempts = 1;
   # The installer's build tools come too, for anything slightly different.
   system.extraDependencies = [
     self.nixosConfigurations.minimal.config.system.build.toplevel
@@ -67,9 +65,13 @@ in
     Sync ~/config with upstream (your changes stay staged):
       ~/config/sync-upstream
 
-    Serve this toolshed over PXE, beside the LAN's DHCP or as a router:
+    Serve this toolshed over PXE, beside the LAN's DHCP:
       sudo systemctl start ipxe-proxy@<nic>
+    or as the router of its own network, the NIC away from NetworkManager:
+      sudo nmcli device set <nic> managed no
       sudo systemctl start ipxe-router@<nic>
+      sudo systemctl stop ipxe-router@<nic>
+      sudo nmcli device set <nic> managed yes
 
     Install minimal NixOS, no network needed: see hosts/minimal
       sudo nixos-install --flake ~/config#minimal --no-root-passwd

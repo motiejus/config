@@ -30,12 +30,15 @@
   };
 
   boot = {
-    # Console and autologin on the serial port too; tty0 last keeps boot
-    # messages on screen.
+    # The kernel log and autologin on both; systemd logs through the
+    # kernel log, as /dev/console is only the last console (tty0).
     kernelParams = [
       "console=ttyS0,115200"
       "console=tty0"
+      "systemd.log_target=kmsg"
+      "systemd.show_status=false"
     ];
+    consoleLogLevel = 7;
     swraid = {
       enable = true;
       mdadmConf = "PROGRAM ${pkgs.coreutils}/bin/true";
@@ -49,6 +52,16 @@
   ];
 
   # Size trims. Each is worth 100+ MiB uncompressed.
+  # xfce4-settings needs xapp, whose MATE panel applet pulls in 170 MiB
+  # of MATE (libmateweather, mate-panel, marco).
+  nixpkgs.overlays = [
+    (_: prev: {
+      xapp = prev.xapp.overrideAttrs (o: {
+        buildInputs = lib.remove prev.mate-panel o.buildInputs;
+        mesonFlags = o.mesonFlags ++ [ "-Dmate=false" ];
+      });
+    })
+  ];
   # linuxdesktop has all locales.
   i18n.supportedLocales = lib.mkForce [
     "en_US.UTF-8/UTF-8"
@@ -96,7 +109,7 @@
   '';
 
   networking = {
-    hostName = "vm";
+    hostName = "toolshed";
     domain = "jakstys.lt";
     firewall.allowedTCPPorts = [ 22 ];
     hostId = "abefef01";

@@ -13,6 +13,7 @@ Testing netboot
 
 ```
 sudo ip tuntap add dev tap0 mode tap user "$USER"
+sudo nmcli device set tap0 managed no
 sudo systemctl start ipxe-router@tap0
 ```
 
@@ -40,18 +41,18 @@ sudo systemctl stop ipxe-router@tap0
 sudo ip tuntap del dev tap0 mode tap
 ```
 
-vm
---
+toolshed
+--------
 
 ```
-nom build .#nixosConfigurations.vm.config.system.build.isoImage -o result-vm
+nom build .#toolshed
 ```
 
 graphical:
 
 ```
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G \
-  -cdrom result-vm/iso/*.iso -boot d \
+  -cdrom result/iso/*.iso -boot d \
   -vga virtio -display gtk \
   -nic user,ipv6=off,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
   -audiodev pa,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0
@@ -61,7 +62,7 @@ serial:
 
 ```
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G \
-  -cdrom result-vm/iso/*.iso -boot d \
+  -cdrom result/iso/*.iso -boot d \
   -nographic \
   -nic user,ipv6=off,model=virtio-net-pci,hostfwd=tcp::2222-:22
 ```
