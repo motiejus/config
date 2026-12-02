@@ -3,6 +3,7 @@
   pkgs,
   config,
   myData,
+  self,
   ...
 }:
 let
@@ -104,6 +105,35 @@ in
     tmpfiles.rules = [ "d /var/www 0755 root root -" ];
 
     services = {
+      # https://dl.jakstys.lt/boot/toolshed-<version>.iso: the toolshed ISO
+      # this system was built with; the only one there.
+      toolshed-iso =
+        let
+          vm = self.nixosConfigurations.vm.config;
+          iso = "${vm.system.build.isoImage}/${vm.image.filePath}";
+          name = baseNameOf vm.image.filePath;
+        in
+        {
+          description = "Publish the toolshed ISO on dl.jakstys.lt";
+          wantedBy = [ "multi-user.target" ];
+          restartTriggers = [ iso ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            StateDirectory = "toolshed-iso";
+          };
+          script = ''
+            [ "$(cat /var/lib/toolshed-iso/copied 2>/dev/null)" != ${iso} ] || exit 0
+            mkdir -p /var/www/dl/boot
+            cd /var/www/dl/boot
+            # Same filesystem as the store: shares its blocks.
+            cp --reflink=auto ${iso} .${name}.tmp
+            mv .${name}.tmp ${name}
+            find . -maxdepth 1 -name 'toolshed-*.iso' ! -name ${name} -delete
+            echo ${iso} >/var/lib/toolshed-iso/copied
+          '';
+        };
+
       weather-exporter = {
         description = "Weather exporter for Vilnius";
         wantedBy = [ "multi-user.target" ];
