@@ -27,26 +27,17 @@ qemu-system-x86_64 \
     -netdev tap,id=net0,ifname=tap0,script=no,downscript=no \
     -device e1000,netdev=net0 \
     -boot order=n \
+    -nographic \
     -bios $(nix build .#nixosConfigurations.vno1-gdrx.pkgs.OVMF.fd --no-link --print-out-paths)/FV/OVMF.fd
 ```
 
-bios:
-
-```
-qemu-system-x86_64 \
-    -enable-kvm \
-    -cpu host \
-    -smp 4 \
-    -m 8192 \
-    -netdev tap,id=net0,ifname=tap0,script=no,downscript=no \
-    -device e1000,netdev=net0 \
-    -boot order=n
-```
+For graphical remove `-nographic`, for legacy bios remove `-bios <...>`.
 
 cleanup:
 
 ```
 sudo systemctl stop ipxe-router@tap0
+sudo ip tuntap del dev tap0 mode tap
 ```
 
 vm

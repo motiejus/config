@@ -44,6 +44,8 @@ let
 
   # iPXE expands ${srv}, the boot server, from the DHCP or proxyDHCP reply.
   srv = "\${srv}";
+  # As the toolshed's own kernelParams: serial too, tty0 the main console.
+  console = "console=ttyS0,115200 console=tty0";
 
   debian = pkgs.mrescue-debian-xfce;
   debianItems = lib.optionalString cfg.debian ''
@@ -54,29 +56,29 @@ let
   '';
   debianEntries = lib.optionalString cfg.debian ''
     :debian-shell-toram
-    kernel http://${srv}/boot/debian-xfce/live/vmlinuz boot=live components fetch=http://${srv}/boot/debian-xfce/live/filesystem.squashfs systemd.unit=multi-user.target ''${cmdline}
+    kernel http://${srv}/boot/debian-xfce/live/vmlinuz boot=live components fetch=http://${srv}/boot/debian-xfce/live/filesystem.squashfs systemd.unit=multi-user.target ${console} ''${cmdline}
     initrd http://${srv}/boot/debian-xfce/live/initrd.img
     boot
 
     :debian-shell-nfs
-    kernel http://${srv}/boot/debian-xfce/live/vmlinuz boot=live components netboot=nfs nfsroot=${srv}:/boot/debian-xfce systemd.unit=multi-user.target ''${cmdline}
+    kernel http://${srv}/boot/debian-xfce/live/vmlinuz boot=live components netboot=nfs nfsroot=${srv}:/boot/debian-xfce systemd.unit=multi-user.target ${console} ''${cmdline}
     initrd http://${srv}/boot/debian-xfce/live/initrd.img
     boot
 
     :debian-xfce-toram
-    kernel http://${srv}/boot/debian-xfce/live/vmlinuz boot=live components fetch=http://${srv}/boot/debian-xfce/live/filesystem.squashfs ''${cmdline}
+    kernel http://${srv}/boot/debian-xfce/live/vmlinuz boot=live components fetch=http://${srv}/boot/debian-xfce/live/filesystem.squashfs ${console} ''${cmdline}
     initrd http://${srv}/boot/debian-xfce/live/initrd.img
     boot
 
     :debian-xfce-nfs
-    kernel http://${srv}/boot/debian-xfce/live/vmlinuz boot=live components netboot=nfs nfsroot=${srv}:/boot/debian-xfce ''${cmdline}
+    kernel http://${srv}/boot/debian-xfce/live/vmlinuz boot=live components netboot=nfs nfsroot=${srv}:/boot/debian-xfce ${console} ''${cmdline}
     initrd http://${srv}/boot/debian-xfce/live/initrd.img
     boot
 
   '';
   alpineEntry = lib.optionalString cfg.alpine ''
     :alpine
-    kernel http://${srv}/boot/alpine/kernel ''${cmdline}
+    kernel http://${srv}/boot/alpine/kernel ${console} ''${cmdline}
     initrd http://${srv}/boot/alpine/initrd
     boot
 
@@ -91,8 +93,8 @@ let
 
     :menu
     menu PXE Boot Menu
-    item toolshed Boot Toolshed ${toolshed.system.nixos.release} via NFS (4 GiB RAM)
-    item toolshed-toram Boot Toolshed ${toolshed.system.nixos.release} to RAM (6 GiB RAM)
+    item toolshed Boot Toolshed ${toolshed.system.nixos.release} via NFS (2 GiB RAM)
+    item toolshed-toram Boot Toolshed ${toolshed.system.nixos.release} to RAM (4 GiB RAM)
     ${debianItems}${lib.optionalString cfg.alpine "item alpine Boot Alpine Linux ${pkgs.mrescue-alpine.version}\n"}item memtest Memtest86+ ${pkgs.memtest86plus.version}
     item netbootxyz Boot netboot.xyz (Alpine and more, needs internet)
     item shell iPXE Shell
@@ -111,7 +113,7 @@ let
     chain http://${srv}/boot/toolshed/boot.ipxe
 
     ${debianEntries}${alpineEntry}:memtest
-    kernel http://${srv}/boot/memtest.efi ''${cmdline}
+    kernel http://${srv}/boot/memtest.efi ${console} ''${cmdline}
     boot
 
     :netbootxyz
@@ -129,9 +131,6 @@ let
     echo   2. Run: set cmdline systemd.unit=multi-user.target
     echo   3. Type 'exit' to return to menu
     echo   4. Select your OS to boot with custom args
-    echo
-    echo More useful commands:
-    echo  set cmdline console=ttyS0
     echo
     prompt Press any key to return to menu...
     goto menu
