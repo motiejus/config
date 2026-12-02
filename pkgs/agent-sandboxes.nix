@@ -49,6 +49,9 @@ let
         # GPU's sysfs view (gpu_args below), and each browser needs a specific
         # launch recipe: AGENTS.md "Browsers with hardware rendering".
         "--dev-bind-try /dev/dri/renderD128 /dev/dri/renderD128"
+        # KVM for VM tests (qemu -enable-kvm). systemd's default udev rule
+        # already makes /dev/kvm 0666.
+        "--dev-bind-try /dev/kvm /dev/kvm"
         # The GPU device alone isn't enough: the browser also needs the NixOS
         # graphics runtime (glvnd, EGL vendor ICDs, GBM, DRI drivers, GLX) at
         # its canonical path, else EGL/GL init falls back to X11 and fails

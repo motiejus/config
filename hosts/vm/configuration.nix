@@ -1,3 +1,5 @@
+# The live toolshed, shared by ./iso.nix (`vm`) and ./netboot.nix
+# (`vm-netboot`).
 {
   lib,
   modulesPath,
@@ -13,7 +15,6 @@ in
 {
   imports = [
     "${modulesPath}/profiles/all-hardware.nix"
-    "${modulesPath}/installer/cd-dvd/iso-image.nix"
     ../../modules
     ../../modules/profiles/btrfs
     ../../modules/profiles/linuxdesktop
@@ -32,39 +33,46 @@ in
     };
   };
 
-  boot.kernelPackages = pkgs.linuxPackages_latest;
-  # Console and autologin on the serial port too; tty0 last keeps boot
-  # messages on screen.
-  boot.kernelParams = [
-    "console=ttyS0,115200"
-    "console=tty0"
-  ];
-
-  image =
-    let
-      vsn = "${config.system.nixos.release}${lib.trivial.versionSuffix}";
-    in
-    {
-      fileName = "toolshed-${vsn}.iso";
+  boot = {
+    kernelPackages = pkgs.linuxPackages_latest;
+    # Console and autologin on the serial port too; tty0 last keeps boot
+    # messages on screen.
+    kernelParams = [
+      "console=ttyS0,115200"
+      "console=tty0"
+    ];
+    # The NixOS installer's profiles/base.nix has these too; zfs is left
+    # out (does not build for linuxPackages_latest).
+    supportedFilesystems = [
+      "cifs"
+      "f2fs"
+    ];
+    # The rest of the NixOS installer (profiles/installation-device.nix):
+    # mdadm arrays, and the build tools every nixos-install needs.
+    swraid = {
+      enable = true;
+      mdadmConf = "PROGRAM ${pkgs.coreutils}/bin/true";
     };
-
-  isoImage = {
-    # as of writing zstd -19 reduces toolshed from 9.1G to 8.6G, but takes
-    # ~30min on fwminex, as opposed to ~10m with default settings. xz also
-    # yields 8.6G.
-    #squashfsCompression = "zstd -Xcompression-level 19";
-    squashfsCompression = "zstd";
-    appendToMenuLabel = " Toolshed ${config.system.nixos.release}${lib.trivial.versionSuffix}";
-    makeEfiBootable = true; # EFI booting
-    makeUsbBootable = true; # USB booting
+    kernel.sysctl."vm.overcommit_memory" = "1";
   };
+  system.extraDependencies =
+    with pkgs;
+    [
+      stdenvNoCC
+      busybox
+      makeInitrdNGTool
+    ]
+    ++ jq.all;
 
   swapDevices = [ ];
 
-  environment.systemPackages = [ pkgs.chntpw ]; # reset Windows passwords
+  environment.systemPackages = with pkgs; [
+    chntpw # reset Windows passwords
+    ms-sys # write Windows boot sectors
+  ];
 
   # A writable git copy of this flake in ~/config, for
-  # `nixos-rebuild test --flake ~/config#vm` or `nixos-install`.
+  # `nixos-rebuild test --flake ~/config` or `nixos-install`.
   systemd.services.config-to-home =
     let
       sync = pkgs.replaceVars ./sync-upstream {
@@ -129,7 +137,6 @@ in
   '';
 
   networking = {
-    hostName = "vm";
     domain = "jakstys.lt";
     firewall.allowedTCPPorts = [ 22 ];
     hostId = "abefef01";

@@ -58,6 +58,7 @@ in
       mdadm
       parted
       dhcpcd
+      efivar
       procps
       usbtop
       sysstat

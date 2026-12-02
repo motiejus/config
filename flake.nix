@@ -183,7 +183,6 @@
 
             # NixOS netboot rescue image
             # Note: Update URL and hash manually from https://nixos.org/download
-            mrescue-nixos = super.callPackage ./pkgs/mrescue-nixos.nix { };
           }
           // {
             pkgs-unstable = import nixpkgs-unstable {
@@ -233,16 +232,15 @@
         )
       ];
 
-    in
-    {
-      #inherit (nixpkgs) legacyPackages;
-
-      nixosConfigurations = {
-        vm = nixpkgs.lib.nixosSystem {
+      # The toolshed; `image` is ./hosts/vm/iso.nix or ./hosts/vm/netboot.nix.
+      toolshed =
+        image:
+        nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
             { nixpkgs.overlays = baseOverlays; }
             ./hosts/vm/configuration.nix
+            image
             home-manager.nixosModules.home-manager
 
             agenix.nixosModules.default
@@ -252,6 +250,14 @@
           }
           // inputs;
         };
+
+    in
+    {
+      #inherit (nixpkgs) legacyPackages;
+
+      nixosConfigurations = {
+        vm = toolshed ./hosts/vm/iso.nix;
+        vm-netboot = toolshed ./hosts/vm/netboot.nix;
 
         fwminex = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
@@ -485,7 +491,6 @@
             timelapse-web
             mrescue-alpine
             mrescue-debian-xfce
-            mrescue-nixos
             ;
         }
       );

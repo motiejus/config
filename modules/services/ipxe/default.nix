@@ -2,10 +2,12 @@
   config,
   pkgs,
   lib,
+  self,
   ...
 }:
 let
   cfg = config.mj.services.ipxe;
+  toolshed = self.nixosConfigurations.vm-netboot.config;
   ipxeMenu = pkgs.writeText "boot.ipxe" ''
     #!ipxe
 
@@ -18,7 +20,7 @@ let
     item debian-shell-nfs Boot Debian Live ${pkgs.mrescue-debian-xfce.version} Shell via NFS
     item debian-xfce-toram Boot Debian Live ${pkgs.mrescue-debian-xfce.version} XFCE to RAM
     item debian-xfce-nfs Boot Debian Live ${pkgs.mrescue-debian-xfce.version} XFCE via NFS
-    item nixos Boot NixOS ${pkgs.mrescue-nixos.version}
+    item toolshed Boot Toolshed ${toolshed.system.nixos.release} (UEFI, 8 GiB RAM)
     item alpine Boot Alpine Linux ${pkgs.mrescue-alpine.version}
     item netbootxyz Boot netboot.xyz
     item shell iPXE Shell
@@ -46,11 +48,8 @@ let
     initrd http://10.14.143.1/boot/debian-xfce/live/initrd.img
     boot
 
-    :nixos
-    # kernel params copied from https://github.com/nix-community/nixos-images/releases/download/nixos-25.11/netboot-x86_64-linux.ipxe
-    kernel http://10.14.143.1/boot/nixos/kernel init=/nix/store/lillmv6sbjxgyyyn1ilkica21q3hmpya-nixos-system-nixos-kexec-25.11beta-193477.gfedcba/init initrd=initrd-x86_64-linux nohibernate loglevel=4 lsm=landlock,yama,bpf ''${cmdline}
-    initrd http://10.14.143.1/boot/nixos/initrd
-    boot
+    :toolshed
+    chain http://10.14.143.1/boot/toolshed/netboot.ipxe
 
     :alpine
     kernel http://10.14.143.1/boot/alpine/kernel ''${cmdline}
@@ -98,7 +97,6 @@ let
   tftp-root = pkgs.runCommand "tftp-root" { } ''
     mkdir -p $out/alpine
     mkdir -p $out/debian-xfce
-    mkdir -p $out/nixos
 
     cp ${customIpxeEfi}/ipxe.efi $out/boot.efi
     cp ${customIpxeBios}/undionly.kpxe $out/boot.kpxe
@@ -110,9 +108,8 @@ let
     # Debian XFCE (full ISO contents)
     cp -r ${pkgs.mrescue-debian-xfce}/* $out/debian-xfce/
 
-    # NixOS
-    cp ${pkgs.mrescue-nixos}/kernel $out/nixos/kernel
-    cp ${pkgs.mrescue-nixos}/initrd $out/nixos/initrd
+    # Toolshed (hosts/vm): a link, not a copy, of its 3 GiB initrd
+    ln -s ${toolshed.system.build.netboot} $out/toolshed
   '';
 in
 {

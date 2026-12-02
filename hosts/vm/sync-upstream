@@ -1,8 +1,8 @@
 #!/bin/sh
 # Swaps the boot commit for the real history; your changes stay staged.
 # After editing ~/config:
-#   sudo nixos-rebuild test --flake ~/config#vm  # this live system
-#   sudo nixos-install --flake ~/config#<host>   # a host on /mnt
+#   sudo nixos-rebuild test --flake ~/config   # this live system
+#   sudo nixos-install --flake ~/config#<host> # a host on /mnt
 set -eu
 cd "$(dirname "$0")"
 git fetch origin
