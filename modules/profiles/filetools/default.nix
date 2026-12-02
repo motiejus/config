@@ -4,11 +4,12 @@
   environment.systemPackages = with pkgs; [
     ffmpeg
     yt-dlp
-    get_iplayer
     brotli
     zopfli
     rtorrent
+    par2cmdline
     imagemagick
+    get_iplayer
     poppler-utils
   ];
 }
