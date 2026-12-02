@@ -76,8 +76,8 @@ in
       ping_exporter.enable = true;
 
       ipxe = {
-        enable = false;
-        ifWan = "wlp1s0";
+        enable = true;
+        ifWan = "enp2s0";
         debian = true;
         alpine = true;
         toolshed = self.nixosConfigurations.vm;

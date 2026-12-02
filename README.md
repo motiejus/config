@@ -13,9 +13,7 @@ Testing netboot
 
 ```
 sudo ip tuntap add dev tap0 mode tap user "$USER"
-sudo ip link set dev tap0 up
-sudo ip link set dev tap0 master br0
-sudo brctl addif br0 tap0
+sudo systemctl start ipxe-router@tap0
 ```
 
 efi:
@@ -25,7 +23,7 @@ qemu-system-x86_64 \
     -enable-kvm \
     -cpu host \
     -smp 4 \
-    -m 1024 \
+    -m 8192 \
     -netdev tap,id=net0,ifname=tap0,script=no,downscript=no \
     -device e1000,netdev=net0 \
     -boot order=n \
@@ -43,6 +41,12 @@ qemu-system-x86_64 \
     -netdev tap,id=net0,ifname=tap0,script=no,downscript=no \
     -device e1000,netdev=net0 \
     -boot order=n
+```
+
+cleanup:
+
+```
+sudo systemctl stop ipxe-router@tap0
 ```
 
 vm
