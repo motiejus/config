@@ -76,13 +76,6 @@ let
     boot
 
   '';
-  alpineEntry = lib.optionalString cfg.alpine ''
-    :alpine
-    kernel http://${srv}/boot/alpine/kernel ${console} ''${cmdline}
-    initrd http://${srv}/boot/alpine/initrd
-    boot
-
-  '';
 
   ipxeMenu = pkgs.writeText "boot.ipxe" ''
     #!ipxe
@@ -95,7 +88,7 @@ let
     menu PXE Boot Menu
     item toolshed Boot Toolshed ${toolshed.system.nixos.release} via NFS (2 GiB RAM)
     item toolshed-toram Boot Toolshed ${toolshed.system.nixos.release} to RAM (4 GiB RAM)
-    ${debianItems}${lib.optionalString cfg.alpine "item alpine Boot Alpine Linux ${pkgs.mrescue-alpine.version}\n"}item memtest Memtest86+ ${pkgs.memtest86plus.version}
+    ${debianItems}item memtest Memtest86+ ${pkgs.memtest86plus.version}
     item netbootxyz Boot netboot.xyz (Alpine and more, needs internet)
     item shell iPXE Shell
     item tips mrescue tips
@@ -112,13 +105,14 @@ let
     set toolshed_args copytoram
     chain http://${srv}/boot/toolshed/boot.ipxe
 
-    ${debianEntries}${alpineEntry}:memtest
+    ${debianEntries}:memtest
     kernel http://${srv}/boot/memtest.efi ${console} ''${cmdline}
     boot
 
     :netbootxyz
-    isset ''${platform} && iseq ''${platform} pcbios && chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.kpxe ||
-    chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.efi
+    # Its menu script, run by this iPXE (its own iPXE binary cannot take
+    # over the NIC this one holds).
+    chain --autofree https://boot.netboot.xyz || goto menu
 
     :shell
     shell
@@ -160,12 +154,6 @@ let
       cp ${customIpxe}/undionly.kpxe $out/boot.kpxe
       # A PE and a bzImage: boots from UEFI and BIOS iPXE alike.
       cp ${pkgs.memtest86plus}/mt86plus.efi $out/memtest.efi
-    ''
-    + lib.optionalString cfg.alpine ''
-
-      mkdir -p $out/alpine
-      cp ${pkgs.mrescue-alpine}/kernel $out/alpine/kernel
-      cp ${pkgs.mrescue-alpine}/initrd $out/alpine/initrd
     ''
     + lib.optionalString cfg.debian ''
 
@@ -317,7 +305,6 @@ in
       description = "Interface to NAT router clients through; null: any.";
     };
     debian = lib.mkEnableOption "Debian Live entries";
-    alpine = lib.mkEnableOption "Alpine Linux entries; netboot.xyz has it too";
     toolshed = lib.mkOption {
       type = nullOr raw;
       default = null;

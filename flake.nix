@@ -172,7 +172,6 @@
             timelapse-web = super.callPackage ./pkgs/timelapse-web {
               ffmpeg-headless = final.pkgs-unstable.ffmpeg-headless;
             };
-            mrescue-alpine = super.callPackage ./pkgs/mrescue-alpine.nix { };
 
             mkDebianLive = super.callPackage ./pkgs/mrescue-debian.nix { };
             mrescue-debian-xfce = mkDebianLive {
@@ -497,7 +496,6 @@
             gamja
             chronoctl
             timelapse-web
-            mrescue-alpine
             mrescue-debian-xfce
             ;
 

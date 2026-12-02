@@ -79,7 +79,6 @@ in
         enable = true;
         ifWan = "enp2s0";
         debian = true;
-        alpine = true;
         toolshed = self.nixosConfigurations.vm;
       };
 

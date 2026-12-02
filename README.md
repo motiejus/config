@@ -53,7 +53,7 @@ graphical:
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G \
   -cdrom result-vm/iso/*.iso -boot d \
   -vga virtio -display gtk \
-  -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
+  -nic user,ipv6=off,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
   -audiodev pa,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0
 ```
 
@@ -63,7 +63,7 @@ serial:
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G \
   -cdrom result-vm/iso/*.iso -boot d \
   -nographic \
-  -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22
+  -nic user,ipv6=off,model=virtio-net-pci,hostfwd=tcp::2222-:22
 ```
 
 ssh creds are `nixos:nixos`.
