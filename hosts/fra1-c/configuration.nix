@@ -10,6 +10,7 @@ in
 {
   imports = [
     ../../modules
+    ../../modules/profiles/filetools
     (modulesPath + "/profiles/qemu-guest.nix")
   ];
 

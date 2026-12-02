@@ -13,6 +13,7 @@ in
     ../../modules
     ../../modules/profiles/physical
     ../../modules/profiles/devtools
+    ../../modules/profiles/filetools
     ../../modules/profiles/btrfs
     ./caddy.nix
   ];
@@ -737,11 +738,9 @@ in
     enableDebugInfo = true;
     systemPackages = with pkgs; [
       stagit
-      yt-dlp
       tpm2-tools
       amdgpu_top
       graphicsmagick
-      ffmpeg_7-headless # Pin to FFmpeg 7 due to FFmpeg 8 RTSP issues
       age-plugin-yubikey
 
       # timelapse-archive.service drives these nightly; here for running a

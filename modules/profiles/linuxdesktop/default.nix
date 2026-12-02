@@ -1,3 +1,7 @@
+# A small xfce desktop with tools to debug a computer or its network,
+# in the spirit of debian-live. Anything personal or heavyweight lives
+# in ../workstation, ../desktopapps or ../devtools. Command-line basics
+# come from modules/base and modules/linuxbase.
 {
   lib,
   pkgs,
@@ -5,61 +9,43 @@
   ...
 }:
 let
-  cfg = config.mj.profiles.desktop;
   inherit (config.mj) username;
-  inherit (lib)
-    types
-    mkOption
-    ;
-
-  brightness = pkgs.writeShellApplication {
-    name = "brightness";
-    text = builtins.readFile ./brightness;
-  };
 in
 {
-  options.mj.profiles.desktop = with types; {
-    enableUserServices = mkOption {
-      type = bool;
-      default = false;
-    };
-  };
-
   imports = [
-    ../basedesktop
     ../terminal
+    ../basedesktop
   ];
 
   config = {
-    boot = {
-      kernelModules = [ "kvm-intel" ];
+    boot.supportedFilesystems = [
+      "exfat"
+      "ntfs"
+      "xfs"
+    ];
+
+    hardware.bluetooth = {
+      enable = true;
+      powerOnBoot = true;
     };
 
-    hardware = {
-      bluetooth = {
-        enable = true;
-        powerOnBoot = true;
-      };
-    };
+    networking.networkmanager.enable = true;
+    # https://discourse.nixos.org/t/nixos-rebuild-switch-upgrade-networkmanager-wait-online-service-failure/30746
+    systemd.services.NetworkManager-wait-online.enable = false;
 
-    programs = {
-      # System-wide Firefox for other users on this host. motiejus's own
-      # Firefox is managed per-profile in home-manager below (and shadows this
-      # one on PATH); each carries its own languagePacks.
-      firefox = {
-        enable = true;
-        package = pkgs.firefox-bin;
-        languagePacks = [
-          "en-US"
-          "lt"
-        ];
-      };
+    security.rtkit.enable = true;
 
-      wireshark = {
-        enable = true;
-        package = pkgs.wireshark;
-      };
-    };
+    # The default font set minus noto-fonts-cjk (117 MiB);
+    # unifont still covers CJK. workstation adds the broad set.
+    fonts.enableDefaultPackages = false;
+    fonts.packages = with pkgs; [
+      dejavu_fonts
+      freefont_ttf
+      gyre-fonts
+      liberation_ttf
+      unifont
+      noto-fonts-color-emoji
+    ];
 
     mj.services.printing.enable = true;
 
@@ -68,16 +54,18 @@ in
       "wireshark"
     ];
 
-    services = lib.mkIf cfg.enableUserServices {
+    services = {
+      # graphical-desktop.nix enables it; mbrola voices alone are 645 MiB.
+      speechd.enable = false;
       blueman.enable = true;
       udev.packages = [ pkgs.yubikey-personalization ];
       gnome.gnome-keyring.enable = true;
-      openssh.settings.X11Forwarding = true;
 
       pulseaudio = {
         enable = true;
         package = pkgs.pulseaudioFull;
       };
+      pipewire.enable = false;
 
       logind.settings.Login = {
         HandlePowerKey = "suspend";
@@ -97,316 +85,131 @@ in
           layout = "us,lt";
           options = "grp:alt_shift_toggle";
         };
-
         desktopManager.xfce.enable = true;
-        windowManager.awesome.enable = true;
         displayManager.lightdm.enable = true;
       };
 
       displayManager = {
-        defaultSession = lib.mkDefault "none+awesome";
+        defaultSession = lib.mkDefault "xfce";
         autoLogin = {
           enable = true;
           user = username;
         };
       };
-
-      pipewire.enable = false;
-
     };
 
     programs = {
-      slock.enable = true;
       nm-applet.enable = true;
       command-not-found.enable = false;
+
+      firefox = {
+        enable = true;
+        package = pkgs.firefox-bin;
+        languagePacks = [
+          "en-US"
+          "lt"
+        ];
+      };
+
+      wireshark = {
+        enable = true;
+        package = pkgs.wireshark;
+      };
     };
 
-    security.rtkit.enable = true;
-
-    networking.networkmanager.enable = true;
-
-    # wip put clight-gui to nixpkgs
-    #services.geoclue2 = {
-    #  enable = true;
-    #  enableWifi = true;
-    #};
-    #location.provider = "geoclue2";
-
-    fonts.packages = with pkgs; [
-      xkcd-font
-    ];
-
     environment.systemPackages = with pkgs; [
-      # packages defined here
-      nicer
-      brightness
-
-      android-tools
-      f3 # flight-flash-fraud
-      gdb
-      ntp
-      sox
-      mpv
-      imv # image viewer
-      gimp
-      qemu
-      xclip
-      pdftk
-      scrot
-      dillo
-      typst
-      sioyek
-      cowsay
-      xboard
-      (kazam.override {
-        python3Packages = pkgs.python311Packages;
-      }) # alternative to gtk-recordMyDesktop
-      x11vnc
-      tinycc
-      cheese
-      arandr
-      evince
+      # disks and filesystems
+      f3 # flash fraud detection
+      nwipe
       ioping
-      motion
-      gthumb
-      csvkit
-      rclone
-      calibre
+      sdparm
+      hdparm
+      mtools
       gparted
-      scribus
-      gnumake
-      libwebp
-      librsvg
-      picocom
-      libheif
-      mplayer
-      tcpflow
-      fairymax
+      gptfdisk
+      nvme-cli
       ddrescue
-      gcompris
-      nautilus
-      smplayer
-      inkscape
-      hunspell
-      tigervnc
-      bsdgames
-      pstoedit
-      xss-lock
-      audacity
-      colordiff
-      trayscale
-      espeak-ng
-      man-pages
-      miniupnpc
-      v4l-utils
-      #nerdfonts
-      winetricks
-      shellcheck
-      virtualenv
-      get_iplayer
-      #ventoy-full
-      pavucontrol
-      photocollage
-      libqalculate # qalc
-      qalculate-qt # qalculate
-      google-chrome
-      wirelesstools
+      testdisk # + photorec
+      partclone
+      fsarchiver
+      exfatprogs
       squashfsTools
-      aspellDicts.en
-      aspellDicts.lt
-      libreoffice-qt
-      graphicsmagick
-      signal-desktop # https://github.com/NixOS/nixpkgs/issues/536370
-      gnome-calendar
-      element-desktop
-      netsurf-browser
-      man-pages-posix
-      gnome-calculator
-      kdePackages.okular
+      gsmartcontrol
+      gnome-disk-utility
+
+      # hardware
+      inxi
+      hwinfo
+      dmidecode
+      i2c-tools
+      memtester
+      stress-ng
+      v4l-utils
+      efibootmgr
       nvtopPackages.amd
       nvtopPackages.intel
-      hunspellDicts.en_US
-      samsung-unified-linux-driver
 
-      xdotool
+      # recovering a system
+      gdb
+      strace
+      rclone
+
+      # network
+      iw
+      ntp
+      bmon
+      ipcalc
+      picocom
+      minicom
+      tcpflow
+      wavemon
+      arp-scan
+      nethogs
+      iptraf-ng
+      miniupnpc
+      traceroute
+      wirelesstools
+      netcat-openbsd
+
+      # remote desktop
+      x11vnc
+      remmina
+      tigervnc
+      rdesktop
+
+      # emulation and builds
+      qemu
+      gnumake
+      winetricks
+      wineWow64Packages.full
+
+      # desktop basics
+      mpv
+      imv
       xev
-      xeyes
-      lndir
-      xinit
-
+      xclip
+      arandr
+      evince
+      xdotool
+      galculator
+      man-pages
+      pavucontrol
+      libqalculate # qalc
+      man-pages-posix
     ];
 
-    # https://discourse.nixos.org/t/nixos-rebuild-switch-upgrade-networkmanager-wait-online-service-failure/30746
-    systemd.services.NetworkManager-wait-online.enable = false;
+    home-manager.users.${username} = {
+      xdg.configFile."gdb/gdbinit".text = ''
+        set style address foreground yellow
+        set style function foreground cyan
+        set style string foreground magenta
+      '';
 
-    home-manager.users.${username} =
-      { pkgs, config, ... }:
-      {
-        imports = [ ./plasma.nix ];
-        xdg.configFile = {
-          "gdb/gdbinit".text = ''
-            set style address foreground yellow
-            set style function foreground cyan
-            set style string foreground magenta
-          '';
-        };
-
-        programs = {
-          ghostty = {
-            settings = {
-              window-decoration = false;
-              gtk-single-instance = true;
-            };
-          };
-
-          chromium = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-            enable = true;
-            extensions = [
-              { id = "cjpalhdlnbpafiamejdnhcphjbkeiagm"; } # ublock origin
-              { id = "mdjildafknihdffpkfmmpnpoiajfjnjd"; } # consent-o-matic
-            ];
-          };
-
-          firefox = {
-            enable = true;
-            package = pkgs.firefox-bin;
-            configPath = ".mozilla/firefox";
-            languagePacks = [
-              "en-US"
-              "lt"
-            ];
-            policies.DisableAppUpdate = true;
-            profiles = {
-              xdefault = {
-                isDefault = true;
-                settings = {
-                  "app.update.auto" = false;
-                  "browser.uidensity" = 1;
-                  "browser.aboutConfig.showWarning" = false;
-                  "browser.contentblocking.category" = "strict";
-                  "browser.urlbar.showSearchSuggestionsFirst" = false;
-                  "layout.css.prefers-color-scheme.content-override" = 0;
-                  # Firefox 152 resolves the chrome color scheme to light on
-                  # this session (no color-scheme preference from the desktop),
-                  # regardless of the GTK theme. Force dark. Verified 2026-07-10:
-                  # this single pref flips the chrome dark; a dark GTK theme
-                  # alone does not.
-                  "ui.systemUsesDarkTheme" = 1;
-                  "signon.management.page.breach-alerts.enabled" = false;
-                  "signon.rememberSignons" = false;
-
-                  # go/
-                  "browser.fixup.domainwhitelist.go" = true;
-                };
-                extensions.packages = with pkgs.nur.repos.rycee.firefox-addons; [
-                  bitwarden
-                  ublock-origin
-                  consent-o-matic
-                  multi-account-containers
-                ];
-              };
-            };
-          };
-
-        };
-
-        services = {
-          cbatticon.enable = true;
-          blueman-applet.enable = true;
-
-          syncthing.tray = {
-            enable = true;
-            #extraOptions = ["--wait"];
-          };
-
-          pasystray = {
-            enable = true;
-            extraOptions = [
-              "--key-grabbing"
-              "--notify=all"
-            ];
-          };
-
-          gpg-agent = {
-            enable = true;
-            enableSshSupport = true;
-            pinentry.package = pkgs.pinentry-gnome3;
-          };
-
-          screen-locker = {
-            enable = lib.mkDefault true;
-            xautolock.enable = false;
-            lockCmd = ''${pkgs.bash}/bin/bash -c "${pkgs.coreutils}/bin/sleep 0.2; ${pkgs.xset}/bin/xset dpms force off; /run/wrappers/bin/slock"'';
-          };
-        };
-
-        # https://github.com/nix-community/home-manager/issues/2064
-        systemd.user.targets.tray = {
-          Unit = {
-            Description = "Home Manager System Tray";
-            Requires = [ "graphical-session-pre.target" ];
-          };
-        };
-
-        # thanks K900
-        gtk = {
-          enable = true;
-          theme = {
-            package = pkgs.kdePackages.breeze-gtk;
-            name = "Breeze";
-          };
-          cursorTheme = {
-            package = pkgs.kdePackages.breeze-icons;
-            name = "Breeze_Snow";
-          };
-          iconTheme = {
-            package = pkgs.papirus-icon-theme;
-            name = "Papirus-Dark";
-          };
-          gtk2 = {
-            configLocation = "${config.xdg.configHome}/gtk-2.0/gtkrc";
-            extraConfig = ''
-              gtk-alternative-button-order = 1
-            '';
-          };
-          gtk3.extraConfig = {
-            gtk-application-prefer-dark-theme = true;
-            gtk-decoration-layout = "icon:minimize,maximize,close";
-          };
-          gtk4.theme = null;
-          gtk4.extraConfig = {
-            gtk-application-prefer-dark-theme = true;
-            gtk-decoration-layout = "icon:minimize,maximize,close";
-          };
-        };
-
-        # GTK4/libadwaita apps (gnome-calendar, ...) ignore the GTK theme and
-        # the prefer-dark hint above; they only honour the freedesktop
-        # color-scheme portal, which xdg-desktop-portal-gtk feeds from this
-        # dconf key. Nothing on this awesome session sets it otherwise.
-        dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
-
-        # Qt apps (okular, wireshark, libreoffice-qt) follow the KDE platform
-        # theme, which reads the color scheme + widget style from kdeglobals
-        # below.
-        qt = {
-          enable = true;
-          platformTheme.name = "kde";
-          style.name = "Breeze";
-        };
-
-        # kdeglobals feeds the Qt color scheme, icon theme and widget style.
-        # The rest of a Plasma session (plasmashell/kwin/ksplash/kscreenlocker)
-        # does not run here -- this host is awesome + slock -- so those kconfig
-        # files were dead and have been dropped. ArcDark was also never
-        # installed; BreezeDark ships with breeze and is a real dark scheme.
-        mj.plasma.kconfig = {
-          kdeglobals = {
-            General.ColorScheme = "BreezeDark";
-            Icons.Theme = "Papirus-Dark";
-            KDE.widgetStyle = "Breeze";
-          };
-        };
+      services.gpg-agent = {
+        enable = true;
+        enableSshSupport = true;
+        pinentry.package = pkgs.pinentry-gnome3;
       };
+    };
   };
 }

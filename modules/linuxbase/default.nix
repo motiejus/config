@@ -69,7 +69,6 @@ in
       inotify-info
       inotify-tools
       compsize
-      bsdgames
       ghostty.terminfo
       ipset
       bridge-utils

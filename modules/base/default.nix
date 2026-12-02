@@ -82,16 +82,14 @@ in
             sshfs
             pwgen
             elinks
-            zopfli
-            brotli
             bindfs
+            borgbackup
             spiped
             unison
             vmtouch
             vimv-rs
             ripgrep
             gettext
-            rtorrent
             exiftool
             usbutils
             pciutils

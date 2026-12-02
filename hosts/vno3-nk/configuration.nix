@@ -10,6 +10,7 @@ in
 {
   imports = [
     ../../modules
+    ../../modules/profiles/filetools
     ../../modules/profiles/physical
     ../../modules/profiles/btrfs
   ];
@@ -218,8 +219,6 @@ in
   environment = {
     enableDebugInfo = true;
     systemPackages = with pkgs; [
-      yt-dlp
-      ffmpeg-headless # ffprobe/ffmpeg by hand; the timelapse tools carry their own
       intel-gpu-tools
 
       # for filling this host's own gaps by hand; the archive itself is built on

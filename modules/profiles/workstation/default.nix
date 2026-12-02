@@ -7,10 +7,16 @@
 }:
 let
   inherit (config.mj) username;
+
+  brightness = pkgs.writeShellApplication {
+    name = "brightness";
+    text = builtins.readFile ./brightness;
+  };
 in
 {
   imports = [
     ../linuxdesktop
+    ../desktopapps
     ../devtools
     ../coding-agent
   ];
@@ -30,7 +36,7 @@ in
 
     # for zig1 testing: run its cross builds on this host. `zig build
     # test-zig1 -fqemu -fwine --libc-runtimes /etc/zig-libc-runtimes`
-    # (qemu is in linuxdesktop, wine above).
+    # (qemu and wine come from linuxdesktop).
     boot.binfmt = {
       # Every Linux system NixOS has a binfmt magic for, except those this
       # host runs natively. Windows stays with zig's -fwine (wow64 wine).
@@ -44,20 +50,63 @@ in
     environment.etc."zig-libc-runtimes/i686-linux-gnu".source = pkgs.pkgsi686Linux.glibc;
 
     services = {
-      xserver = {
-        windowManager.awesome.enable = true;
-      };
-
-      displayManager = {
-        defaultSession = lib.mkDefault "none+awesome";
-      };
+      xserver.windowManager.awesome.enable = true;
+      displayManager.defaultSession = "none+awesome";
     };
+
+    programs.slock.enable = true;
+
+    fonts.packages = with pkgs; [
+      noto-fonts
+      noto-fonts-cjk-sans
+      noto-fonts-cjk-serif
+      xkcd-font
+    ];
 
     environment.systemPackages =
       with pkgs;
       [
+        # used by rc.lua
+        scrot
+        xss-lock
+        brightness
+        qalculate-qt
+
+        nicer
+        bsdgames
+        xinit
+        lndir
+        xeyes
+
+        # desktop apps
+        sox
+        dillo
+        sioyek
+        cowsay
+        xboard
+        (kazam.override {
+          python3Packages = pkgs.python311Packages;
+        }) # alternative to gtk-recordMyDesktop
+        pdftk
+        motion
+        csvkit
+        scribus
+        libwebp
+        librsvg
+        libheif
+        fairymax
+        nautilus
+        pstoedit
+        trayscale
+        espeak-ng
+        graphicsmagick
+        netsurf-browser
+        samsung-unified-linux-driver
+
+        # development
         rr
         gcc
+        tinycc
         wrk2
         pdal
         gdal
@@ -85,11 +134,9 @@ in
         postgresql
         bubblewrap
         glabels-qt
-        borgbackup
         joplin-desktop
         sweethome3d.application
         #diffoscope # broken on 2025-09-28, not used much
-        wineWow64Packages.full
         openorienteering-mapper
 
         (texliveMedium.withPackages (
@@ -116,18 +163,67 @@ in
       ]);
 
     home-manager.users.${username} =
-      { pkgs, ... }:
+      { pkgs, config, ... }:
       {
-        xdg.configFile = {
-          "awesome/rc.lua".source = ../linuxdesktop/rc.lua;
-          "gdb/gdbinit".text = ''
-            set style address foreground yellow
-            set style function foreground cyan
-            set style string foreground magenta
-          '';
-        };
+        imports = [ ./plasma.nix ];
+
+        xdg.configFile."awesome/rc.lua".source = ./rc.lua;
 
         programs = {
+          ghostty.settings = {
+            window-decoration = false;
+            gtk-single-instance = true;
+          };
+
+          chromium = {
+            enable = true;
+            extensions = [
+              { id = "cjpalhdlnbpafiamejdnhcphjbkeiagm"; } # ublock origin
+              { id = "mdjildafknihdffpkfmmpnpoiajfjnjd"; } # consent-o-matic
+            ];
+          };
+
+          firefox = {
+            enable = true;
+            package = pkgs.firefox-bin;
+            configPath = ".mozilla/firefox";
+            languagePacks = [
+              "en-US"
+              "lt"
+            ];
+            policies.DisableAppUpdate = true;
+            profiles = {
+              xdefault = {
+                isDefault = true;
+                settings = {
+                  "app.update.auto" = false;
+                  "browser.uidensity" = 1;
+                  "browser.aboutConfig.showWarning" = false;
+                  "browser.contentblocking.category" = "strict";
+                  "browser.urlbar.showSearchSuggestionsFirst" = false;
+                  "layout.css.prefers-color-scheme.content-override" = 0;
+                  # Firefox 152 resolves the chrome color scheme to light on
+                  # this session (no color-scheme preference from the desktop),
+                  # regardless of the GTK theme. Force dark. Verified 2026-07-10:
+                  # this single pref flips the chrome dark; a dark GTK theme
+                  # alone does not.
+                  "ui.systemUsesDarkTheme" = 1;
+                  "signon.management.page.breach-alerts.enabled" = false;
+                  "signon.rememberSignons" = false;
+
+                  # go/
+                  "browser.fixup.domainwhitelist.go" = true;
+                };
+                extensions.packages = with pkgs.nur.repos.rycee.firefox-addons; [
+                  bitwarden
+                  ublock-origin
+                  consent-o-matic
+                  multi-account-containers
+                ];
+              };
+            };
+          };
+
           msmtp.enable = true;
           mbsync.enable = true;
           neomutt.enable = true;
@@ -227,10 +323,94 @@ in
                 mailboxes ="[Gmail]/Starred"
                 mailboxes ="[Gmail]/Sent Mail"
 
-                source ${../linuxdesktop/notmuch-colors.muttrc}
+                source ${./notmuch-colors.muttrc}
               '';
             };
           };
+        };
+
+        services = {
+          cbatticon.enable = true;
+          blueman-applet.enable = true;
+          syncthing.tray.enable = true;
+
+          pasystray = {
+            enable = true;
+            extraOptions = [
+              "--key-grabbing"
+              "--notify=all"
+            ];
+          };
+
+          screen-locker = {
+            enable = lib.mkDefault true;
+            xautolock.enable = false;
+            lockCmd = ''${pkgs.bash}/bin/bash -c "${pkgs.coreutils}/bin/sleep 0.2; ${pkgs.xset}/bin/xset dpms force off; /run/wrappers/bin/slock"'';
+          };
+        };
+
+        # https://github.com/nix-community/home-manager/issues/2064
+        systemd.user.targets.tray = {
+          Unit = {
+            Description = "Home Manager System Tray";
+            Requires = [ "graphical-session-pre.target" ];
+          };
+        };
+
+        # thanks K900
+        gtk = {
+          enable = true;
+          theme = {
+            package = pkgs.kdePackages.breeze-gtk;
+            name = "Breeze";
+          };
+          cursorTheme = {
+            package = pkgs.kdePackages.breeze-icons;
+            name = "Breeze_Snow";
+          };
+          iconTheme = {
+            package = pkgs.papirus-icon-theme;
+            name = "Papirus-Dark";
+          };
+          gtk2 = {
+            configLocation = "${config.xdg.configHome}/gtk-2.0/gtkrc";
+            extraConfig = ''
+              gtk-alternative-button-order = 1
+            '';
+          };
+          gtk3.extraConfig = {
+            gtk-application-prefer-dark-theme = true;
+            gtk-decoration-layout = "icon:minimize,maximize,close";
+          };
+          gtk4.theme = null;
+          gtk4.extraConfig = {
+            gtk-application-prefer-dark-theme = true;
+            gtk-decoration-layout = "icon:minimize,maximize,close";
+          };
+        };
+
+        # GTK4/libadwaita apps (gnome-calendar, ...) ignore the GTK theme and
+        # the prefer-dark hint above; they only honour the freedesktop
+        # color-scheme portal, which xdg-desktop-portal-gtk feeds from this
+        # dconf key. Nothing on this awesome session sets it otherwise.
+        dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+
+        # Qt apps (okular, wireshark, libreoffice-qt) follow the KDE platform
+        # theme, which reads the color scheme + widget style from kdeglobals
+        # below.
+        qt = {
+          enable = true;
+          platformTheme.name = "kde";
+          style.name = "Breeze";
+        };
+
+        # kdeglobals feeds the Qt color scheme, icon theme and widget style.
+        # The rest of a Plasma session does not run here -- this host is
+        # awesome + slock.
+        mj.plasma.kconfig.kdeglobals = {
+          General.ColorScheme = "BreezeDark";
+          Icons.Theme = "Papirus-Dark";
+          KDE.widgetStyle = "Breeze";
         };
       };
   };

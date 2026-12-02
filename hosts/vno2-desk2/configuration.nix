@@ -11,7 +11,8 @@ in
 {
   imports = [
     ../../modules
-    ../../modules/profiles/xfce4
+    ../../modules/profiles/linuxdesktop
+    ../../modules/profiles/desktopapps
     ../../modules/profiles/btrfs
     ../../modules/profiles/physical
     ../../modules/profiles/coding-agent
@@ -144,7 +145,6 @@ in
   };
 
   mj = {
-    profiles.desktop.enableUserServices = true;
     stateVersion = "25.05";
     timeZone = "Europe/Vilnius";
     username = "motiejus";

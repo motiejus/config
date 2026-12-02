@@ -38,6 +38,10 @@ in
     ninja
     shfmt
     cmake
+    gnumake
+    colordiff
+    shellcheck
+    virtualenv
     tokei
     caddy
     nginx

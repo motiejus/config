@@ -1,12 +1,10 @@
 { pkgs, ... }:
 {
+  imports = [ ../filetools ];
+
   environment.systemPackages = with pkgs; [
     scrcpy
-    yt-dlp
-    ffmpeg
-    pandoc
-    imagemagick
-    poppler-utils
+    android-tools
     magic-wormhole
     nix-prefetch-git
     age-plugin-yubikey
