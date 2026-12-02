@@ -15,12 +15,13 @@
 #
 #   nix run .#chain-test   (or: chain-test <toolshed.iso> <OVMF.fd>)
 #
-# tmux session "toolshed": window "main" has the controller (set -x) on
-# the left and the helpers it starts stacked on the right; window "vms"
-# has the VMs' live serial consoles (also logged to $W/<vm>.log). Without
-# a terminal the controller runs in the foreground instead. It does not
-# go through tmux: it reads the logs, types via each VM's monitor socket
-# ($W/<vm>.mon) and uses ssh. C-c stops it and leaves the rest running.
+# tmux session "toolshed", one window: the left third has the controller
+# (set -x) with a few lines for each helper it starts below; the right
+# two thirds have the VMs' live serial consoles, 2x2 (also logged to
+# $W/<vm>.log). Without a terminal the controller runs in the foreground
+# instead. It does not go through tmux: it reads the logs, types via each
+# VM's monitor socket ($W/<vm>.mon) and uses ssh. C-c stops it and
+# leaves the rest running.
 # Single-quoted commands expand on the VMs.
 # shellcheck disable=SC2016
 set -euo pipefail
@@ -51,7 +52,6 @@ if [ "${1:-}" != --controller ]; then
     sleep 1
   done
   if [ -t 1 ]; then
-    $T select-pane -t "$S:main" -T controller
     exec $T attach -t $S
   fi
   exec $run
@@ -86,35 +86,37 @@ fail() {
 # The NIC with this MAC on the VM behind port $1.
 nic() { on "$1" "ip -o link | awk -F': ' '/$2/{print \$2}'"; }
 
-# pane <main|vms> <title> <cmd...>: a long-lived process in a pane of its
-# own, so it outlives the controller. Helpers stack right of the
-# controller in "main"; VMs tile in "vms".
-helper=
+# The window, laid out up front so it keeps its shape: the controller
+# with helpers below it on the left third, the VMs 2x2 on the right.
+declare -A slot
+layout() {
+  local ctl r rb
+  ctl=$($T display-message -p -t "$S:main.0" '#{pane_id}')
+  sp() { $T split-window -d -P -F '#{pane_id}' "$@" 'exec sleep infinity'; }
+  r=$(sp -h -l 67% -t "$ctl")
+  rb=$(sp -v -l 50% -t "$r")
+  slot[a]=$r slot[b]=$(sp -h -l 50% -t "$r")
+  slot[c]=$rb slot[d]=$(sp -h -l 50% -t "$rb")
+  slot[switch]=$(sp -v -l 15 -t "$ctl")
+  slot[lan]=$(sp -v -l 10 -t "${slot[switch]}")
+  slot[c-ssh]=$(sp -v -l 5 -t "${slot[lan]}")
+  $T select-pane -t "$ctl" -T controller
+  for n in "${!slot[@]}"; do $T select-pane -t "${slot[$n]}" -T "$n"; done
+}
+layout
+# pane <slot> <cmd...>: a long-lived process in its slot, so it outlives
+# the controller.
 pane() {
-  local win=$1 title=$2 id
-  shift 2
-  local new=(-d -P -F '#{pane_id}' -e SSH_ASKPASS="$SSH_ASKPASS"
-    -e SSH_ASKPASS_REQUIRE=force)
-  local cmd
-  cmd="exec $(printf '%q ' "$@")"
-  if [ "$win" = main ] && [ -z "$helper" ]; then
-    id=$($T split-window "${new[@]}" -h -l 40% -t "$S:main" "$cmd")
-  elif [ "$win" = main ]; then
-    id=$($T split-window "${new[@]}" -v -t "$helper" "$cmd")
-  elif $T list-windows -t $S -F '#W' | grep -qx vms; then
-    id=$($T split-window "${new[@]}" -t "$S:vms" "$cmd")
-    $T select-layout -t "$S:vms" tiled
-  else
-    id=$($T new-window "${new[@]}" -t $S -n vms "$cmd")
-  fi
-  [ "$win" = main ] && helper=$id
-  $T select-pane -t "$id" -T "$title"
+  local id=${slot[$1]}
+  shift
+  $T respawn-pane -k -t "$id" -e SSH_ASKPASS="$SSH_ASKPASS" \
+    -e SSH_ASKPASS_REQUIRE=force "exec $(printf '%q ' "$@")"
   pids+=("$($T display-message -p -t "$id" '#{pane_pid}')")
 }
 qemu() { # qemu <name> <args...>: a VM, its serial console in its pane
   local w=$1
   shift
-  pane vms "$w" env -u LD_LIBRARY_PATH qemu-system-x86_64 -accel kvm \
+  pane "$w" env -u LD_LIBRARY_PATH qemu-system-x86_64 -accel kvm \
     -cpu host -smp 4 -display none -pidfile "$W/$w.pid" \
     -monitor "unix:$W/$w.mon,server=on,wait=off" \
     -chardev "stdio,id=console,mux=on,signal=off,logfile=$W/$w.log" \
@@ -151,10 +153,10 @@ finish() {
 
 # The home LAN: a switch (a hub would flood a<->b TCP into slirp, which
 # resets it), DHCP from $LAN.15, ssh to a (.15), b (.16) and d (.17).
-pane main switch vde_switch -s "$W/lan"
+pane switch vde_switch -s "$W/lan"
 for _ in $(seq 50); do [ -S "$W/lan/ctl" ] && break; sleep 0.2; done
 fwd=hostfwd=tcp:127.0.0.1
-pane main lan env -u LD_LIBRARY_PATH qemu-system-x86_64 -machine none \
+pane lan env -u LD_LIBRARY_PATH qemu-system-x86_64 -machine none \
   -nodefaults -display none \
   -netdev "user,id=wan,restrict=on,net=$LAN.0/24,dhcpstart=$LAN.15,$fwd:2220-$LAN.15:22,$fwd:2221-$LAN.16:22,$fwd:2223-$LAN.17:22" \
   -netdev "vde,id=lan,sock=$W/lan" \
@@ -213,7 +215,7 @@ for _ in $(seq 120); do
   sleep 5
 done
 [ -n "$CIP" ] || fail "c got no lease from b"
-pane main c-ssh ssh "${SSHO[@]}" -p 2221 -N -L "127.0.0.1:2222:$CIP:22" \
+pane c-ssh ssh "${SSHO[@]}" -p 2221 -N -L "127.0.0.1:2222:$CIP:22" \
   nixos@127.0.0.1
 wait_ssh 2222
 
