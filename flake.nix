@@ -512,6 +512,7 @@
                 qemu
                 vde2
                 tmux
+                socat
                 openssh
               ];
               text = ''
