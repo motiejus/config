@@ -37,7 +37,14 @@ in
     # Bluetooth hardware; without, skip instead of failing.
     systemd.services.wpa_supplicant.unitConfig.ConditionPathExists = "/dev/rfkill";
 
-    i18n.supportedLocales = [ "all" ];
+    i18n.supportedLocales = [
+      "en_US.UTF-8/UTF-8"
+      "lt_LT.UTF-8/UTF-8"
+      "de_DE.UTF-8/UTF-8"
+      "es_ES.UTF-8/UTF-8"
+      "uk_UA.UTF-8/UTF-8"
+      "ru_RU.UTF-8/UTF-8"
+    ];
 
     security.rtkit.enable = true;
 

@@ -218,7 +218,6 @@ in
   };
 
   environment = {
-    enableDebugInfo = true;
     systemPackages = with pkgs; [
       intel-gpu-tools
 

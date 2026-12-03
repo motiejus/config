@@ -27,6 +27,7 @@ in
     ../../modules/profiles/basedesktop
     ../../modules/profiles/terminal
     ../../modules/profiles/devtools
+    ../../modules/profiles/devtools/workstation.nix
     ../../modules/profiles/work
     ../../modules/services/ssh8022/client.nix
   ];

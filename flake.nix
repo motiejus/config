@@ -139,6 +139,7 @@
             compressDrvWebEtag = final.callPackage ./pkgs/compress-drv-web-etag.nix { };
             up-jakstys-lt = final.callPackage ./pkgs/up-jakstys-lt.nix { };
             unison = super.unison.override { enableX11 = false; }; # no gtk
+            get_iplayer = super.get_iplayer.override { ffmpeg = final.ffmpeg-headless; };
           }
           // super.lib.optionalAttrs super.stdenv.hostPlatform.isDarwin {
             # fish gets SIGKILL in nix sandbox on darwin, breaking direnv tests
@@ -162,6 +163,12 @@
               timelapse-reap
               ;
             timelapse-web = super.callPackage ./pkgs/timelapse-web { };
+            # xfce4-settings needs xapp, whose MATE panel applet pulls in 170
+            # MiB of MATE (libmateweather, mate-panel, marco).
+            xapp = super.xapp.overrideAttrs (o: {
+              buildInputs = super.lib.remove super.mate-panel o.buildInputs;
+              mesonFlags = o.mesonFlags ++ [ "-Dmate=false" ];
+            });
 
             mkDebianLive = super.callPackage ./pkgs/mrescue-debian.nix { };
             mrescue-debian-xfce = mkDebianLive {

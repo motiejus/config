@@ -72,7 +72,6 @@ in
       ipset
       bridge-utils
 
-      perf
       config.boot.kernelPackages.vm-tools
     ];
 

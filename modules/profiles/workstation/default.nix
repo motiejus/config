@@ -18,6 +18,7 @@ in
     ../linuxdesktop
     ../desktopapps
     ../devtools
+    ../devtools/workstation.nix
     ../coding-agent
   ];
 
@@ -37,7 +38,7 @@ in
 
     # for zig1 testing: run its cross builds on this host. `zig build
     # test-zig1 -fqemu -fwine --libc-runtimes /etc/zig-libc-runtimes`
-    # (qemu and wine come from linuxdesktop).
+    # (qemu and wine below).
     boot.binfmt = {
       # Every Linux system NixOS has a binfmt magic for, except those this
       # host runs natively. Windows stays with zig's -fwine (wow64 wine).
@@ -47,8 +48,11 @@ in
       # Run them locally without nix building for those systems.
       addEmulatedSystemsToNixSandbox = false;
     };
-    # <dir>/<glibc triple> as zig's --libc-runtimes reads it (x86-linux-gnu).
-    environment.etc."zig-libc-runtimes/i686-linux-gnu".source = pkgs.pkgsi686Linux.glibc;
+    environment = {
+      enableDebugInfo = true;
+      # <dir>/<glibc triple> as zig's --libc-runtimes reads it (x86-linux-gnu).
+      etc."zig-libc-runtimes/i686-linux-gnu".source = pkgs.pkgsi686Linux.glibc;
+    };
 
     services = {
       xserver.windowManager.awesome.enable = true;
@@ -69,6 +73,10 @@ in
       [
         man-pages
         man-pages-posix
+        qemu
+        winetricks
+        wineWow64Packages.full
+        config.boot.kernelPackages.perf
         # used by rc.lua
         scrot
         xss-lock
@@ -101,7 +109,6 @@ in
         nautilus
         pstoedit
         trayscale
-        espeak-ng
         graphicsmagick
         netsurf-browser
         samsung-unified-linux-driver

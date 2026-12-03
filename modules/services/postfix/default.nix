@@ -2,7 +2,6 @@
   config,
   lib,
   myData,
-  pkgs,
   ...
 }:
 {
@@ -12,8 +11,6 @@
   };
 
   config = lib.mkIf config.mj.services.postfix.enable {
-    environment.systemPackages = [ pkgs.mailutils ];
-
     services.postfix = {
       enable = true;
       enableSmtp = true;

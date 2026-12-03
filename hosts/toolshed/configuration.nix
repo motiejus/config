@@ -53,22 +53,6 @@
     ms-sys # write Windows boot sectors
   ];
 
-  # Size trims. Each is worth 100+ MiB uncompressed.
-  # xfce4-settings needs xapp, whose MATE panel applet pulls in 170 MiB
-  # of MATE (libmateweather, mate-panel, marco).
-  nixpkgs.overlays = [
-    (_: prev: {
-      xapp = prev.xapp.overrideAttrs (o: {
-        buildInputs = lib.remove prev.mate-panel o.buildInputs;
-        mesonFlags = o.mesonFlags ++ [ "-Dmate=false" ];
-      });
-    })
-  ];
-  # linuxdesktop has all locales.
-  i18n.supportedLocales = lib.mkForce [
-    "en_US.UTF-8/UTF-8"
-    "lt_LT.UTF-8/UTF-8"
-  ];
   nix.settings.flake-registry = pkgs.writeText "flake-registry.json" (
     builtins.toJSON {
       version = 2;

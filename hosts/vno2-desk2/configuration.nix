@@ -101,6 +101,7 @@ in
 
       firefox = {
         enable = true;
+        package = pkgs.firefox-bin; # the agent sandboxes ship it already
         configPath = ".mozilla/firefox";
         languagePacks = [
           "lt"

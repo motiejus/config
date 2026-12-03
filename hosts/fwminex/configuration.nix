@@ -735,11 +735,9 @@ in
   };
 
   environment = {
-    enableDebugInfo = true;
     systemPackages = with pkgs; [
       stagit
       tpm2-tools
-      amdgpu_top
       graphicsmagick
       age-plugin-yubikey
 

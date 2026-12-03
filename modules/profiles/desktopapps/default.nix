@@ -5,7 +5,11 @@
     gimp
     cheese
     gthumb
-    calibre
+    # No text-to-speech: mbrola voices alone are 645 MiB.
+    (calibre.override {
+      speechSupport = false;
+      espeak-ng = espeak-ng.override { mbrolaSupport = false; };
+    })
     mplayer
     gcompris
     smplayer
@@ -24,10 +28,6 @@
     hunspellDicts.en_US
 
     vlc
-    qemu
     pandoc
-    tigervnc # its fltk pulls in gcc
-    winetricks
-    wineWow64Packages.full
   ];
 }
