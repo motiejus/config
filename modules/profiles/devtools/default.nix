@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  agenix,
   ...
 }:
 let
@@ -57,5 +58,10 @@ in
     nixpkgs-review
     git-spice
     git-filter-repo
+    deploy-rs
+    deadnix
+    statix
+    nixfmt
+    agenix.packages.${pkgs.stdenv.hostPlatform.system}.agenix
   ];
 }

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Lints the staged .nix files (the index, not the working tree) with
+# deadnix, statix and nixfmt from devtools. A badly formatted file is
+# reformatted in place if it has no unstaged changes; re-stage it.
+set -uo pipefail
+
+mapfile -d '' -t files < <(git diff --cached --name-only -z \
+  --diff-filter=ACMR -- '*.nix')
+[[ ${#files[@]} -gt 0 ]] || exit 0
+
+for t in deadnix statix nixfmt; do
+  command -v "$t" >/dev/null && continue
+  echo "pre-commit: $t not on PATH (devtools); --no-verify skips" >&2
+  exit 1
+done
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+printf '%s\0' "${files[@]}" |
+  git checkout-index -z --stdin --prefix="$tmp/" || exit 1
+
+rc=0
+unformatted=()
+pushd "$tmp" >/dev/null || exit 1
+deadnix --fail "${files[@]}" || rc=1
+for f in "${files[@]}"; do
+  statix check --format errfmt "$f" || rc=1
+  nixfmt --check "$f" || unformatted+=("$f")
+done
+popd >/dev/null || exit 1
+
+for f in "${unformatted[@]}"; do
+  rc=1
+  if git diff --quiet -- "$f"; then
+    nixfmt "$f" && echo "reformatted $f; re-stage it" >&2
+  else
+    echo "$f has unstaged changes; run nixfmt on it yourself" >&2
+  fi
+done
+exit "$rc"

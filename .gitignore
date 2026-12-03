@@ -1,6 +1,5 @@
-/result
+/result*
 /.direnv
 
 # nix managed
-/.pre-commit-config.yaml
 /pkgs/google-backup/google-backup

@@ -76,7 +76,7 @@ in
         qemu
         winetricks
         wineWow64Packages.full
-        config.boot.kernelPackages.perf
+        perf
         # used by rc.lua
         scrot
         xss-lock

@@ -60,14 +60,6 @@
       url = "git+https://git.jakstys.lt/lt-maps.git?shallow=0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    pre-commit-hooks = {
-      url = "github:cachix/pre-commit-hooks.nix";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        flake-compat.follows = "flake-compat";
-      };
-    };
   };
 
   nixConfig = {
@@ -83,7 +75,6 @@
       nixpkgs-unstable,
       agenix,
       deploy-rs,
-      flake-utils,
       home-manager,
       nixos-hardware,
       nix-index-database,
@@ -96,8 +87,7 @@
       myData = import ./data.nix;
 
       # Systems we build for: the NixOS hosts are all x86_64-linux, macworx is
-      # aarch64-darwin. Notably excludes x86_64-darwin, which some of our
-      # inputs (e.g. pre-commit-hooks.nix) no longer support.
+      # aarch64-darwin.
       mySystems = [
         "x86_64-linux"
         "aarch64-darwin"
@@ -416,62 +406,10 @@
         };
 
       };
-      checks = builtins.mapAttrs (
-        system: deployLib:
-        let
-          pkgs = import nixpkgs { inherit system; };
-        in
-        deployLib.deployChecks self.deploy
-        // {
-          pre-commit-check = inputs.pre-commit-hooks.lib.${system}.run {
-            src = ./.;
-            # pre-commit's nativeCheckInputs pull in dotnet-sdk, go, cargo etc.;
-            # pytestCheckHook leaks in via `identify` propagatedBuildInputs
-            package = pkgs.pre-commit.overridePythonAttrs {
-              doCheck = false;
-              doInstallCheck = false;
-              dontUsePytestCheck = true;
-              nativeCheckInputs = [ ];
-              preCheck = "";
-              pytestFlags = [ ];
-              disabledTests = [ ];
-            };
-            hooks = {
-              statix.enable = true;
-              deadnix.enable = true;
-              nixfmt.enable = true;
-            };
-          };
-        }
-      ) deployLib;
-    }
-    // flake-utils.lib.eachSystem mySystems (
-      system:
-      let
-        pkgs = import nixpkgs {
-          inherit system;
-          config.allowUnfree = true;
-          overlays = baseOverlays;
-        };
-      in
-      {
-        devShells.default = pkgs.mkShellNoCC {
-          GIT_AUTHOR_EMAIL = "motiejus@jakstys.lt";
-          packages = [
-            pkgs.nix-output-monitor
-            pkgs.rage
-            pkgs.age-plugin-yubikey
-            agenix.packages.${system}.agenix
-          ]
-          ++ [
-            pkgs.deploy-rs
-          ];
-          shellHook = (self.checks.${system}.pre-commit-check or { }).shellHook or "";
-        };
+      checks = builtins.mapAttrs (_: l: l.deployChecks self.deploy) deployLib;
 
-        formatter = pkgs.nixfmt;
-      }
-    )
+      formatter = nixpkgs.lib.genAttrs mySystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
+    }
 
     // {
       packages = nixpkgs.lib.genAttrs mySystems (

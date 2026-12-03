@@ -35,7 +35,10 @@ in
     };
 
     # Docs only on workstations (../profiles/workstation).
-    documentation.enable = lib.mkDefault false;
+    documentation = {
+      enable = lib.mkDefault false;
+      man.enable = lib.mkDefault false;
+    };
 
     system.stateVersion = cfg.stateVersion;
 
