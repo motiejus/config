@@ -34,7 +34,8 @@ in
       ];
     };
 
-    hardware.enableRedistributableFirmware = true;
+    # Docs only on workstations (../profiles/workstation).
+    documentation.enable = lib.mkDefault false;
 
     system.stateVersion = cfg.stateVersion;
 

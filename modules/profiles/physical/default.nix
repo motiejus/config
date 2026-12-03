@@ -6,6 +6,8 @@
 }:
 {
   config = {
+    hardware.enableRedistributableFirmware = true;
+
     boot = {
       loader.systemd-boot.enable = true;
       supportedFilesystems = [
@@ -41,7 +43,6 @@
       nvme-cli
       powertop
       efibootmgr
-      alsa-utils
       tpm2-tools
       dmidecode
       stress-ng

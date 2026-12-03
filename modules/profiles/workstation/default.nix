@@ -24,6 +24,7 @@ in
   config = {
 
     documentation = {
+      enable = true;
       dev.enable = true;
       doc.enable = true;
       info.enable = true;
@@ -66,6 +67,8 @@ in
     environment.systemPackages =
       with pkgs;
       [
+        man-pages
+        man-pages-posix
         # used by rc.lua
         scrot
         xss-lock

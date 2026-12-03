@@ -31,6 +31,12 @@ in
 
     time.timeZone = cfg.timeZone;
 
+    # not using `nix run nixpkgs#...`
+    nixpkgs.flake = {
+      setFlakeRegistry = false;
+      setNixPath = false;
+    };
+
     nix = {
       gc = {
         automatic = true;

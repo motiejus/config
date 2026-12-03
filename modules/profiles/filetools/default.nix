@@ -2,7 +2,7 @@
 { pkgs, ... }:
 {
   environment.systemPackages = with pkgs; [
-    ffmpeg
+    ffmpeg-headless
     yt-dlp
     brotli
     zopfli

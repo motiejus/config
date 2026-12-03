@@ -12,6 +12,8 @@
 {
   imports = [ ../../modules ];
 
+  hardware.enableRedistributableFirmware = true;
+
   mj = {
     stateVersion = "26.05";
     timeZone = "UTC";

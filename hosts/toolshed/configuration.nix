@@ -16,6 +16,8 @@
     ./iso.nix
   ];
 
+  hardware.enableRedistributableFirmware = true;
+
   mj = {
     stateVersion = "25.05";
     timeZone = "UTC";
@@ -67,15 +69,6 @@
     "en_US.UTF-8/UTF-8"
     "lt_LT.UTF-8/UTF-8"
   ];
-  # The default registry pins the nixpkgs source into the closure (198
-  # MiB). Point `nixpkgs` at the same rev on GitHub instead, so
-  # `nix run nixpkgs#foo` reuses the ISO's libraries. It is the global
-  # registry: flake inputs, as in a new flake for nixos-install, consult
-  # only that one.
-  nixpkgs.flake = {
-    setFlakeRegistry = false;
-    setNixPath = false;
-  };
   nix.settings.flake-registry = pkgs.writeText "flake-registry.json" (
     builtins.toJSON {
       version = 2;

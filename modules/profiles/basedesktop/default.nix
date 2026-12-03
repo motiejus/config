@@ -5,6 +5,8 @@
   environment.systemPackages =
     with pkgs;
     [
+      # Full ffmpeg (ffplay, SDL) shadows filetools' ffmpeg-headless.
+      (lib.hiPrio ffmpeg)
       scrcpy
       android-tools
       magic-wormhole

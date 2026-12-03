@@ -142,6 +142,7 @@
             };
             compressDrvWebEtag = final.callPackage ./pkgs/compress-drv-web-etag.nix { };
             up-jakstys-lt = final.callPackage ./pkgs/up-jakstys-lt.nix { };
+            unison = super.unison.override { enableX11 = false; }; # no gtk
           }
           // super.lib.optionalAttrs super.stdenv.hostPlatform.isDarwin {
             # fish gets SIGKILL in nix sandbox on darwin, breaking direnv tests

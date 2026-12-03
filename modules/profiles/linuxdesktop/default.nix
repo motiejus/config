@@ -151,6 +151,7 @@ in
       memtester
       stress-ng
       v4l-utils
+      alsa-utils
       efibootmgr
       nvtopPackages.amd
       nvtopPackages.intel
@@ -193,10 +194,8 @@ in
       evince
       xdotool
       galculator
-      man-pages
       pavucontrol
       libqalculate # qalc
-      man-pages-posix
     ];
 
     home-manager.users.${username} = {
